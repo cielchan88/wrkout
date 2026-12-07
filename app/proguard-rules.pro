@@ -1,0 +1,3 @@
+-keepattributes *Annotation*, InnerClasses
+-keepclassmembers class fit.wrkout.app.data.** { *** Companion; }
+-keepclasseswithmembers class fit.wrkout.app.data.** { kotlinx.serialization.KSerializer serializer(...); }
