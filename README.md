@@ -2,6 +2,8 @@
 
 An Android workout planner for home and gym, written in Kotlin and Jetpack Compose. The feature set follows the Muscle Monster Workout Planner listing on Google Play: a personalized plan from a short questionnaire, home and gym workouts, an exercise library, a 21-day challenge and progress tracking. The branding, code and content are original.
 
+**[Download the latest APK](https://github.com/cielchan88/wrkout/releases/latest/download/wrkout.apk)** (Android 8.0+). Allow "Install unknown apps" when asked. Every push to the default branch is tested, built and published as a new [release](https://github.com/cielchan88/wrkout/releases).
+
 | Onboarding | Plan | Workouts | Exercises |
 |---|---|---|---|
 | ![](docs/screenshots/01_onboarding_goal.png) | ![](docs/screenshots/04_plan.png) | ![](docs/screenshots/05_workouts.png) | ![](docs/screenshots/07_library.png) |
