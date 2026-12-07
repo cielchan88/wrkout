@@ -13,8 +13,20 @@ android {
         applicationId = "fit.wrkout.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI passes -PversionCode=<run number> so every build installs as an update over the last.
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "1.0.0"
+    }
+
+    signingConfigs {
+        // Committed on purpose: a fixed debug key lets CI builds update each other in place.
+        // Debug keys are not secret. Use a private release key (GitHub Secrets) for the Play Store.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
