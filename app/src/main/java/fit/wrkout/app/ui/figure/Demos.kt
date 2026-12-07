@@ -39,7 +39,8 @@ internal fun pushUp(
     val hy = handY.toFloat()
     val top = plank(ankle, knee, hy + 56f) { s -> p(s.x + handDx.toFloat(), hy) }
     val bottom = plank(ankle, knee, hy + 20f) { top.rh }
-    return Demo(listOf(top, bottom), props = props, moveMs = moveMs)
+    // Still image: the top position (arms straight) reads as a push-up; the bottom looks like lying down.
+    return Demo(listOf(top, bottom), props = props, moveMs = moveMs, thumb = 0)
 }
 
 /** Lying on the back (head toward −x) with knees bent and feet flat. */

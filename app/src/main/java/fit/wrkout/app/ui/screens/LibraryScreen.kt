@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -46,7 +47,8 @@ fun LibraryScreen(nav: NavHostController) {
         }.sortedBy { it.name }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Exercises") }) }) { pad ->
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
+    Scaffold(Modifier.nestedScroll(bar.nestedScrollConnection), topBar = { TopAppBar(title = { Text("Exercises") }, scrollBehavior = bar) }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(horizontal = 16.dp)) {
             item {
                 OutlinedTextField(
@@ -135,7 +137,7 @@ fun ExerciseDetailScreen(id: String, state: AppState, nav: NavHostController) {
                 }
             }
             if (e.tip.isNotEmpty()) item {
-                Card {
+                Panel {
                     Row {
                         Icon(Icons.Filled.Lightbulb, null, tint = Brand)
                         Spacer(Modifier.width(10.dp))

@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import fit.wrkout.app.data.*
@@ -26,18 +27,24 @@ fun WorkoutsScreen(nav: NavHostController) {
     var level by rememberSaveable { mutableStateOf(Level.BEGINNER) }
     val list = remember(setting, level) { Catalog.entries.filter { it.setting == setting && it.workout.level == level } }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Workouts") }) }) { pad ->
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
+    Scaffold(Modifier.nestedScroll(bar.nestedScrollConnection), topBar = { TopAppBar(title = { Text("Workouts") }, scrollBehavior = bar) }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Text("${Catalog.entries.size} ready-made workouts for home and gym", color = TextDim)
                 Spacer(Modifier.height(12.dp))
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    Catalog.Setting.entries.forEachIndexed { i, s ->
-                        SegmentedButton(
+                // Chips size to their text and scroll sideways, so large system fonts can't wrap or squash them.
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Catalog.Setting.entries.forEach { s ->
+                        val (label, icon) = when (s) {
+                            Catalog.Setting.HOME_BODYWEIGHT -> "Bodyweight" to Icons.Filled.AccessibilityNew
+                            Catalog.Setting.HOME_DUMBBELL -> "Dumbbells" to Icons.Filled.FitnessCenter
+                            Catalog.Setting.GYM -> "Gym" to Icons.Filled.Apartment
+                        }
+                        FilterChip(
                             selected = setting == s, onClick = { setting = s },
-                            shape = SegmentedButtonDefaults.itemShape(i, Catalog.Setting.entries.size),
-                            label = { Text(s.label.substringAfter("· ").let { if (s == Catalog.Setting.GYM) "Gym" else it }) },
-                            icon = {},
+                            label = { Text(label, maxLines = 1) },
+                            leadingIcon = { Icon(icon, null, Modifier.size(FilterChipDefaults.IconSize)) },
                         )
                     }
                 }
@@ -55,7 +62,7 @@ fun WorkoutsScreen(nav: NavHostController) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun WorkoutDetailScreen(key: String, state: AppState, nav: NavHostController) {
     val workout = remember(key, state.profile) { WorkoutResolver.resolve(key, state) }
@@ -82,14 +89,14 @@ fun WorkoutDetailScreen(key: String, state: AppState, nav: NavHostController) {
                 Spacer(Modifier.height(4.dp))
                 Text(workout.subtitle, color = TextDim)
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatTile("Minutes", "~${workout.estMinutes}", Icons.Filled.Timer, Modifier.weight(1f))
                     StatTile("Exercises", workout.items.size.toString(), Icons.Filled.FitnessCenter, Modifier.weight(1f))
                     StatTile("Sets", workout.items.sumOf { it.sets }.toString(), Icons.Filled.Repeat, Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(12.dp))
                 val muscles = workout.items.mapNotNull { ExerciseDb.byId(it.exerciseId)?.primary }.distinct()
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     muscles.forEach { Pill(it.label, muscleColor(it)) }
                 }
                 SectionTitle("Exercises")

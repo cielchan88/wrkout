@@ -37,7 +37,7 @@ fun NavHostController.openPlayer(key: String) = navigate("player/${Uri.encode(ke
 fun NavHostController.openExercise(id: String) = navigate("exercise/$id")
 
 @Composable
-fun WrkoutApp(vm: AppViewModel = viewModel()) {
+fun WrkoutApp(vm: AppViewModel = viewModel(factory = AppViewModel.Factory)) {
     val state by vm.state.collectAsStateWithLifecycle()
 
     if (state.profile == null) {

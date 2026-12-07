@@ -32,6 +32,7 @@ import fit.wrkout.app.data.*
 import fit.wrkout.app.ui.ExerciseDemo
 import fit.wrkout.app.ui.BigButton
 import fit.wrkout.app.ui.Pill
+import fit.wrkout.app.ui.ProgressBar
 import fit.wrkout.app.ui.muscleColor
 import fit.wrkout.app.ui.theme.Brand
 import fit.wrkout.app.ui.theme.Good
@@ -176,10 +177,7 @@ fun PlayerScreen(key: String, state: AppState, app: AppViewModel, nav: NavHostCo
         // Header
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             IconButton(onClick = { confirmExit = true }) { Icon(Icons.Filled.Close, "End workout") }
-            LinearProgressIndicator(
-                progress = { (vm.idx + if (vm.phase == Phase.REST) 1f else 0f) / vm.steps.size },
-                modifier = Modifier.weight(1f).height(6.dp).clip(CircleShape), color = Brand,
-            )
+            ProgressBar({ (vm.idx + if (vm.phase == Phase.REST) 1f else 0f) / vm.steps.size }, Modifier.weight(1f))
             Text(clock(((now - vm.startedAt) / 1000).toInt()), modifier = Modifier.padding(start = 12.dp), color = TextDim)
         }
         step ?: return@Column

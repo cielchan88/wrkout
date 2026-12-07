@@ -15,7 +15,7 @@ import fit.wrkout.app.AppViewModel
 import fit.wrkout.app.data.AppState
 import fit.wrkout.app.data.Place
 import fit.wrkout.app.ui.BigButton
-import fit.wrkout.app.ui.Card
+import fit.wrkout.app.ui.Panel
 import fit.wrkout.app.ui.SectionTitle
 import fit.wrkout.app.ui.theme.TextDim
 
@@ -34,7 +34,7 @@ fun SettingsScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
     ) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             SectionTitle("Your plan")
-            Card {
+            Panel {
                 Row2("Goal", p.goal.label)
                 Row2("Level", p.level.label)
                 Row2("Training at", p.place.label)

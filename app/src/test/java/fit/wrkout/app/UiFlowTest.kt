@@ -15,10 +15,13 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
-class UiFlowTest {
+open class UiFlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private val outDir = File(System.getProperty("screenshotDir") ?: "build/screenshots").apply { mkdirs() }
+    /** Screenshot subfolder for this device configuration. */
+    protected open val variant: String get() = ""
+
+    private val outDir by lazy { File(System.getProperty("screenshotDir") ?: "build/screenshots", variant).apply { mkdirs() } }
 
     private fun shot(name: String) {
         rule.waitForIdle()
@@ -42,6 +45,10 @@ class UiFlowTest {
         shot("03_onboarding_schedule")
         rule.onNodeWithText("Build my plan").performClick()
         shot("04_plan")
+        // Content scrolled under the top bar: the bar should take a tonal fill instead of cutting content off.
+        rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        shot("04b_plan_scrolled")
+        repeat(2) { rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() } }
 
         rule.onNodeWithText("Workouts").performClick()
         shot("05_workouts")
@@ -78,4 +85,10 @@ class UiFlowTest {
         rule.onNodeWithText("Day 1 of 21").performScrollTo().performClick()
         shot("13_challenge")
     }
+}
+
+/** Same flow on a small phone with the system font at 130%, where tight layouts break first. */
+@Config(sdk = [34], qualifiers = "w360dp-h740dp-xxhdpi", fontScale = 1.3f)
+class UiFlowSmallScreenLargeFontTest : UiFlowTest() {
+    override val variant: String get() = "small-screen-large-font"
 }

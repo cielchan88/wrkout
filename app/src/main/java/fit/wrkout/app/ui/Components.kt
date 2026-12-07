@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,13 +78,23 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: (@Composab
     }
 }
 
+/** Padded rounded panel. Named apart from Material's Card so overload resolution can never pick that one. */
 @Composable
-fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surface1)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         content = content,
+    )
+}
+
+/** Brand progress bar without Material's end-of-track dot, which reads as a glitch at 0%. */
+@Composable
+fun ProgressBar(progress: () -> Float, modifier: Modifier = Modifier) {
+    LinearProgressIndicator(
+        progress = progress, modifier = modifier.height(6.dp).clip(RoundedCornerShape(50)),
+        color = Brand, trackColor = Surface2, strokeCap = StrokeCap.Round, gapSize = 0.dp, drawStopIndicator = {},
     )
 }
 
@@ -101,7 +112,8 @@ fun Pill(text: String, color: Color = TextDim, filled: Boolean = false) {
 
 @Composable
 fun StatTile(label: String, value: String, icon: ImageVector, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Surface1).padding(14.dp)) {
+    // Fills the row's height so tiles stay even when one label wraps (rows use IntrinsicSize.Min).
+    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(Surface1).padding(14.dp)) {
         Icon(icon, null, tint = Brand, modifier = Modifier.size(20.dp))
         Spacer(Modifier.height(8.dp))
         Text(value, style = MaterialTheme.typography.headlineSmall)

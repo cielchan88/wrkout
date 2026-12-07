@@ -24,6 +24,9 @@ private val scheme = darkColorScheme(
     onPrimaryContainer = Brand,
     secondary = BrandDeep,
     onSecondary = Color.Black,
+    // Selected chips and segmented buttons and the slider track read from these; Material's default is purple.
+    secondaryContainer = Color(0xFF3A2F00),
+    onSecondaryContainer = Brand,
     background = Bg,
     onBackground = Color.White,
     surface = Bg,

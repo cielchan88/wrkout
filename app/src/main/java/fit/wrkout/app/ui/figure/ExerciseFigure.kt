@@ -43,10 +43,13 @@ class Demo(
         return lerp(frames[i], frames[(i + 1) % frames.size], f * f * (3 - 2 * f))
     }
 
-    /** Scene bounds over the whole loop, so the camera never moves. */
-    fun bounds(): FloatArray {
+    /**
+     * Scene bounds. Over the whole loop by default, so the camera never moves while animating;
+     * for a still of keyframe [only], cropped to that pose so the figure fills small tiles.
+     */
+    fun bounds(only: Int? = null): FloatArray {
         val pts = mutableListOf<P>()
-        val samples = frames.indices.flatMap { i ->
+        val samples = if (only != null) listOf(frames[only]) else frames.indices.flatMap { i ->
             val next = frames[(i + 1) % frames.size]
             listOf(frames[i], lerp(frames[i], next, 0.5f))
         }
@@ -68,13 +71,18 @@ private val FLOOR = Color(0xFF3A3D46)
 
 /**
  * Animated illustration of an exercise. With [animate] off it shows the demo's thumbnail pose, or keyframe [frame].
- * Draws nothing if the exercise has no demo.
+ * A still is cropped to its own pose when [tight] (the default for thumbnails); otherwise it keeps the framing of
+ * the whole loop, so separate keyframes stay comparable. Draws nothing if the exercise has no demo.
  */
 @Composable
-fun ExerciseFigure(exercise: Exercise, modifier: Modifier = Modifier, animate: Boolean = true, frame: Int? = null) {
+fun ExerciseFigure(
+    exercise: Exercise, modifier: Modifier = Modifier, animate: Boolean = true, frame: Int? = null, tight: Boolean = frame == null,
+) {
     val demo = Demos.byId[exercise.id] ?: return
-    val bounds = remember(demo) { demo.bounds() }
-    val time = if (animate && frame == null && demo.frames.size > 1) {
+    val moving = animate && frame == null && demo.frames.size > 1
+    val still = (frame ?: demo.thumb).coerceIn(demo.frames.indices)
+    val bounds = remember(demo, moving, still, tight) { if (!moving && tight) demo.bounds(still) else demo.bounds() }
+    val time = if (moving) {
         rememberInfiniteTransition(label = "demo").animateFloat(
             0f, demo.cycleMs.toFloat(),
             infiniteRepeatable(tween(demo.cycleMs, easing = LinearEasing), RepeatMode.Restart), label = "t",
@@ -82,7 +90,7 @@ fun ExerciseFigure(exercise: Exercise, modifier: Modifier = Modifier, animate: B
     } else null
 
     Canvas(modifier) {
-        val pose = time?.let { demo.poseAt(it.value) } ?: demo.frames[(frame ?: demo.thumb).coerceIn(demo.frames.indices)]
+        val pose = time?.let { demo.poseAt(it.value) } ?: demo.frames[still]
         val rig = solve(pose, demo.view)
         val (x0, y0, x1, y1) = bounds.toList()
         val s = minOf(size.width / (x1 - x0), size.height / (y1 - y0))

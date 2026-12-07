@@ -11,16 +11,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import fit.wrkout.app.data.*
 import fit.wrkout.app.ui.BigButton
 import fit.wrkout.app.ui.ChoiceCard
+import fit.wrkout.app.ui.ProgressBar
 import fit.wrkout.app.ui.theme.Brand
 import fit.wrkout.app.ui.theme.TextDim
 
 private enum class Step { GOAL, LEVEL, PLACE, EQUIPMENT, SCHEDULE }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun OnboardingScreen(initial: Profile?, onDone: (Profile) -> Unit, onCancel: (() -> Unit)? = null) {
     var p by remember { mutableStateOf(initial ?: Profile()) }
@@ -38,11 +40,7 @@ fun OnboardingScreen(initial: Profile?, onDone: (Profile) -> Unit, onCancel: (()
             if (stepIdx > 0 || onCancel != null) {
                 IconButton(onClick = ::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
             } else Spacer(Modifier.size(48.dp))
-            LinearProgressIndicator(
-                progress = { (stepIdx + 1f) / steps.size },
-                modifier = Modifier.weight(1f).padding(horizontal = 12.dp).height(6.dp),
-                color = Brand,
-            )
+            ProgressBar({ (stepIdx + 1f) / steps.size }, Modifier.weight(1f).padding(horizontal = 12.dp))
             Text("${stepIdx + 1}/${steps.size}", color = TextDim, style = MaterialTheme.typography.labelMedium)
         }
 
@@ -89,6 +87,10 @@ fun OnboardingScreen(initial: Profile?, onDone: (Profile) -> Unit, onCancel: (()
                     Slider(
                         value = p.daysPerWeek.toFloat(), onValueChange = { p = p.copy(daysPerWeek = it.toInt()) },
                         valueRange = 2f..6f, steps = 3,
+                        // Quiet tick marks: Material's default paints the unselected ones in the brand colour.
+                        colors = SliderDefaults.colors(
+                            activeTickColor = Color.Black.copy(alpha = 0.35f), inactiveTickColor = TextDim.copy(alpha = 0.6f),
+                        ),
                     )
                     Text(
                         when (p.daysPerWeek) {
@@ -100,11 +102,17 @@ fun OnboardingScreen(initial: Profile?, onDone: (Profile) -> Unit, onCancel: (()
                         color = TextDim, style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.height(28.dp))
-                    Text("Session length", style = MaterialTheme.typography.titleMedium)
+                    Text("Minutes per session", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(20, 30, 45, 60).forEach { m ->
-                            FilterChip(selected = p.minutes == m, onClick = { p = p.copy(minutes = m) }, label = { Text("$m min") })
+                    // Number-only labels keep all four options on one row even with very large system fonts.
+                    val lengths = listOf(20, 30, 45, 60)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        lengths.forEachIndexed { i, m ->
+                            SegmentedButton(
+                                selected = p.minutes == m, onClick = { p = p.copy(minutes = m) },
+                                shape = SegmentedButtonDefaults.itemShape(i, lengths.size),
+                                label = { Text("$m", maxLines = 1) },
+                            )
                         }
                     }
                 }

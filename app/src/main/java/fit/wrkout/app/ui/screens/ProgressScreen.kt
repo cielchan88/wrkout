@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -35,10 +36,11 @@ fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
     val logs = remember(state.logs) { state.logs.sortedByDescending { it.startedAt } }
     var open by remember { mutableStateOf<WorkoutLog?>(null) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Progress") }) }) { pad ->
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
+    Scaffold(Modifier.nestedScroll(bar.nestedScrollConnection), topBar = { TopAppBar(title = { Text("Progress") }, scrollBehavior = bar) }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(horizontal = 16.dp)) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatTile("Workouts", logs.size.toString(), Icons.Filled.FitnessCenter, Modifier.weight(1f))
                     StatTile("Minutes", (logs.sumOf { it.durationSec } / 60).toString(), Icons.Filled.Timer, Modifier.weight(1f))
                     StatTile("Streak", Stats.streak(logs).toString(), Icons.Filled.LocalFireDepartment, Modifier.weight(1f))
@@ -67,7 +69,7 @@ fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
             if (muscles.isNotEmpty()) item {
                 SectionTitle("Sets per muscle · last 30 days")
                 val max = muscles.maxOf { it.second }.toFloat()
-                Card {
+                Panel {
                     muscles.forEach { (m, n) ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 5.dp)) {
                             Text(m.label, modifier = Modifier.width(92.dp), style = MaterialTheme.typography.bodyMedium)
@@ -104,7 +106,7 @@ fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
 
             item { SectionTitle("History") }
             items(logs, key = { it.id }) { l ->
-                Card(Modifier.padding(bottom = 10.dp), onClick = { open = l }) {
+                Panel(Modifier.padding(bottom = 10.dp), onClick = { open = l }) {
                     Text(l.title, style = MaterialTheme.typography.titleMedium)
                     Text(
                         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(l.startedAt)) +
@@ -148,7 +150,7 @@ fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
 private fun WeeklyChart(data: List<Pair<java.time.LocalDate, Int>>, target: Int) {
     val max = maxOf(data.maxOf { it.second }, target, 1)
     val fmt = DateTimeFormatter.ofPattern("d MMM")
-    Card {
+    Panel {
         Canvas(Modifier.fillMaxWidth().height(140.dp)) {
             val gap = 10.dp.toPx()
             val bw = (size.width - gap * (data.size - 1)) / data.size

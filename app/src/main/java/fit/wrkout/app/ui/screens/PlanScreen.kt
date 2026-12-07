@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -39,11 +40,14 @@ fun PlanScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
     val next = plan.days.withIndex().firstOrNull { it.value.weekday >= todayDow && "plan:${it.index}" !in doneKeys }
         ?: plan.days.withIndex().first()
 
+    val bar = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        Modifier.nestedScroll(bar.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = { Text("Wrkout", style = MaterialTheme.typography.headlineSmall, color = Brand) },
                 actions = { IconButton(onClick = { nav.navigate("settings") }) { Icon(Icons.Filled.Settings, "Settings") } },
+                scrollBehavior = bar,
             )
         },
     ) { pad ->
@@ -70,7 +74,7 @@ fun PlanScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
 
             item {
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatTile("Day streak", Stats.streak(state.logs, today).toString(), Icons.Filled.LocalFireDepartment, Modifier.weight(1f))
                     StatTile("This week", "${plan.days.indices.count { "plan:$it" in doneKeys }}/${plan.days.size}", Icons.Filled.CheckCircle, Modifier.weight(1f))
                     StatTile("Total", state.logs.size.toString(), Icons.Filled.EmojiEvents, Modifier.weight(1f))
@@ -80,7 +84,7 @@ fun PlanScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
             item {
                 SectionTitle("21-day challenge")
                 val done = state.challengeDone.size
-                Card(onClick = { nav.navigate("challenge") }) {
+                Panel(onClick = { nav.navigate("challenge") }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(if (done >= Challenge.DAYS) "Challenge complete" else "Day ${Challenge.nextOpenDay(state.challengeDone)} of 21", style = MaterialTheme.typography.titleMedium)
@@ -89,7 +93,7 @@ fun PlanScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
                         Icon(Icons.Filled.EmojiEvents, null, tint = Brand, modifier = Modifier.size(32.dp))
                     }
                     Spacer(Modifier.height(12.dp))
-                    LinearProgressIndicator(progress = { done / 21f }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape), color = Brand)
+                    ProgressBar({ done / 21f }, Modifier.fillMaxWidth())
                 }
             }
 

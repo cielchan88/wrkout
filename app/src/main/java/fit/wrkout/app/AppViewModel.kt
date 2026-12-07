@@ -2,6 +2,9 @@ package fit.wrkout.app
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import fit.wrkout.app.data.AppState
 import fit.wrkout.app.data.Profile
 import fit.wrkout.app.data.Repository
@@ -32,4 +35,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun resetChallenge() = repo.update { it.copy(challengeDone = emptySet()) }
 
     fun resetAll() = repo.update { AppState() }
+
+    companion object {
+        /**
+         * Builds the view model from its owner's own Application. The default factory is a process-wide
+         * singleton that keeps the first Application it saw, which goes stale when tests create a new one.
+         */
+        val Factory = viewModelFactory { initializer { AppViewModel(this[APPLICATION_KEY]!!) } }
+    }
 }

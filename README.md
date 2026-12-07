@@ -48,7 +48,7 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 
 `DemoGeometryTest` checks that every exercise has an illustration, that limbs reach their targets and that no frame dips below the floor. `DemoSheetTest` renders every illustration to contact sheets in `app/build/demo-sheets/` for visual review.
 
-The UI-flow test (`UiFlowTest`) runs this path: onboarding → plan → workouts → exercise detail → one logged set → rest → save → progress → challenge. It writes screenshots to `app/build/screenshots/`.
+The UI-flow test (`UiFlowTest`) runs this path: onboarding → plan → workouts → exercise detail → one logged set → rest → save → progress → challenge. It writes screenshots to `app/build/screenshots/`. `UiFlowSmallScreenLargeFontTest` runs the same path on a 360 dp-wide phone with the system font at 130%, where tight layouts break first, and saves its screenshots to `app/build/screenshots/small-screen-large-font/`.
 
 ## Structure
 
