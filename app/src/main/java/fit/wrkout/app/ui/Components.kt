@@ -24,18 +24,11 @@ import fit.wrkout.app.data.ExerciseDb
 import fit.wrkout.app.data.Muscle
 import fit.wrkout.app.data.Workout
 import fit.wrkout.app.data.WorkoutItem
+import fit.wrkout.app.ui.figure.ExerciseFigure
 import fit.wrkout.app.ui.theme.Brand
 import fit.wrkout.app.ui.theme.Surface1
 import fit.wrkout.app.ui.theme.Surface2
 import fit.wrkout.app.ui.theme.TextDim
-
-fun muscleIcon(m: Muscle): ImageVector = when (m) {
-    Muscle.CHEST, Muscle.BACK, Muscle.SHOULDERS -> Icons.Filled.FitnessCenter
-    Muscle.BICEPS, Muscle.TRICEPS -> Icons.Filled.SportsGymnastics
-    Muscle.ABS -> Icons.Filled.SelfImprovement
-    Muscle.QUADS, Muscle.HAMSTRINGS, Muscle.GLUTES, Muscle.CALVES -> Icons.Filled.DirectionsRun
-    Muscle.CARDIO -> Icons.Filled.LocalFireDepartment
-}
 
 fun muscleColor(m: Muscle): Color = when (m) {
     Muscle.CHEST -> Color(0xFFFF6B4A)
@@ -51,16 +44,23 @@ fun muscleColor(m: Muscle): Color = when (m) {
     Muscle.CARDIO -> Color(0xFFFF9F0A)
 }
 
-/** Placeholder art: no licensed exercise animations ship with this app. */
+/** Still illustration of the exercise's key position, on a tile tinted by its main muscle. */
 @Composable
 fun ExerciseThumb(e: Exercise, size: Dp = 56.dp, corner: Dp = 14.dp) {
     val c = muscleColor(e.primary)
     Box(
         Modifier.size(size).clip(RoundedCornerShape(corner))
-            .background(Brush.linearGradient(listOf(c.copy(alpha = 0.35f), c.copy(alpha = 0.08f)))),
-        contentAlignment = Alignment.Center,
+            .background(Brush.linearGradient(listOf(c.copy(alpha = 0.24f), c.copy(alpha = 0.06f)))),
     ) {
-        Icon(muscleIcon(e.primary), null, tint = c, modifier = Modifier.size(size * 0.5f))
+        ExerciseFigure(e, Modifier.fillMaxSize().padding(size * 0.05f), animate = false)
+    }
+}
+
+/** Large looping demonstration of the whole movement. */
+@Composable
+fun ExerciseDemo(e: Exercise, modifier: Modifier = Modifier) {
+    Box(modifier.clip(RoundedCornerShape(24.dp)).background(Surface1)) {
+        ExerciseFigure(e, Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp))
     }
 }
 

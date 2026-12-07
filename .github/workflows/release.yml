@@ -47,7 +47,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: app/build/screenshots/
+          path: |
+            app/build/screenshots/
+            app/build/demo-sheets/
           if-no-files-found: ignore
 
       - name: Publish release

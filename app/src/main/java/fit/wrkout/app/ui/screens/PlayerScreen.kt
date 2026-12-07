@@ -29,7 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import fit.wrkout.app.AppViewModel
 import fit.wrkout.app.data.*
-import fit.wrkout.app.ui.ExerciseThumb
+import fit.wrkout.app.ui.ExerciseDemo
 import fit.wrkout.app.ui.BigButton
 import fit.wrkout.app.ui.Pill
 import fit.wrkout.app.ui.muscleColor
@@ -194,17 +194,14 @@ fun PlayerScreen(key: String, state: AppState, app: AppViewModel, nav: NavHostCo
                     Button(onClick = { vm.next() }) { Text("Skip rest") }
                 }
                 if (nxt != null) {
-                    Spacer(Modifier.height(40.dp))
+                    Spacer(Modifier.height(32.dp))
                     Text("Up next", color = TextDim)
                     Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ExerciseThumb(nxt.exercise, 48.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(nxt.exercise.name, style = MaterialTheme.typography.titleMedium)
-                            Text("Set ${nxt.setNo} of ${nxt.item.sets} · ${if (nxt.exercise.timed) "${nxt.item.target}s" else "${nxt.item.target} reps"}", color = TextDim)
-                        }
-                    }
+                    // Preview the coming movement; shrinks on short screens.
+                    ExerciseDemo(nxt.exercise, Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 170.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text(nxt.exercise.name, style = MaterialTheme.typography.titleMedium)
+                    Text("Set ${nxt.setNo} of ${nxt.item.sets} · ${if (nxt.exercise.timed) "${nxt.item.target}s" else "${nxt.item.target} reps"}", color = TextDim)
                 }
             }
             return@Column
@@ -214,7 +211,7 @@ fun PlayerScreen(key: String, state: AppState, app: AppViewModel, nav: NavHostCo
         val ex = step.exercise
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(16.dp))
-            ExerciseThumb(ex, 140.dp, 28.dp)
+            ExerciseDemo(ex, Modifier.fillMaxWidth().height(200.dp))
             Spacer(Modifier.height(16.dp))
             Text(ex.name, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.height(6.dp))

@@ -111,7 +111,7 @@ fun ExerciseDetailScreen(id: String, state: AppState, nav: NavHostController) {
         if (e == null) { Text("Exercise not found.", Modifier.padding(pad).padding(16.dp)); return@Scaffold }
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(16.dp)) {
             item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ExerciseThumb(e, 160.dp, 32.dp) }
+                ExerciseDemo(e, Modifier.fillMaxWidth().height(240.dp))
                 Spacer(Modifier.height(20.dp))
                 Text(e.name, style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(10.dp))
@@ -155,13 +155,6 @@ fun ExerciseDetailScreen(id: String, state: AppState, nav: NavHostController) {
                         Text("Performed in ${sessions.size} workout${if (sessions.size == 1) "" else "s"}", color = TextDim)
                         Text("Last: ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(sessions.first().startedAt))}", color = TextDim)
                     }
-                }
-                Spacer(Modifier.height(16.dp))
-                Surface(color = Surface1, shape = RoundedCornerShape(12.dp)) {
-                    Text(
-                        "Video demos aren't included. Follow the steps above and start light.",
-                        color = TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp),
-                    )
                 }
             }
         }
