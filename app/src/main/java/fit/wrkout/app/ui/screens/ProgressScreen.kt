@@ -34,6 +34,7 @@ import java.util.Date
 @Composable
 fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
     val logs = remember(state.logs) { state.logs.sortedByDescending { it.startedAt } }
+    val unit = state.profile?.weightUnit ?: WeightUnit.KG
     var open by remember { mutableStateOf<WorkoutLog?>(null) }
 
     val bar = TopAppBarDefaults.pinnedScrollBehavior()
@@ -94,10 +95,10 @@ fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(r.exercise.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${fmtKg(r.weightKg)} × ${r.reps}", color = TextDim, style = MaterialTheme.typography.bodySmall)
+                            Text("${unit.format(r.weightKg)} × ${r.reps}", color = TextDim, style = MaterialTheme.typography.bodySmall)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(fmtKg(r.est1Rm), fontWeight = FontWeight.Bold, color = Brand)
+                            Text(unit.format(r.est1Rm), fontWeight = FontWeight.Bold, color = Brand)
                             Text("est. 1RM", color = TextDim, style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -110,7 +111,7 @@ fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
                     Text(l.title, style = MaterialTheme.typography.titleMedium)
                     Text(
                         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(l.startedAt)) +
-                            " · ${clock(l.durationSec)} · ${l.sets.size} sets" + (if (l.volumeKg > 0) " · ${fmtKg(l.volumeKg)}" else ""),
+                            " · ${clock(l.durationSec)} · ${l.sets.size} set${if (l.sets.size == 1) "" else "s"}" + (if (l.volumeKg > 0) " · ${unit.format(l.volumeKg)}" else ""),
                         color = TextDim, style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -131,7 +132,7 @@ fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
                             sets.joinToString("  ·  ") { s ->
                                 when {
                                     s.seconds > 0 -> "${s.seconds}s"
-                                    s.weightKg > 0 -> "${fmtKg(s.weightKg)}×${s.reps}"
+                                    s.weightKg > 0 -> "${unit.format(s.weightKg)}×${s.reps}"
                                     else -> "${s.reps} reps"
                                 }
                             },

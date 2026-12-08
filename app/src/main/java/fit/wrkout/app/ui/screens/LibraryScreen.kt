@@ -153,7 +153,8 @@ fun ExerciseDetailScreen(id: String, state: AppState, nav: NavHostController) {
                     Text("You haven't done this exercise yet.", color = TextDim)
                 } else {
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).padding(vertical = 4.dp)) {
-                        if (record != null) Text("Best set: ${fmtKg(record.weightKg)} × ${record.reps} (est. 1RM ${fmtKg(record.est1Rm)})", fontWeight = FontWeight.Bold)
+                        val unit = state.profile?.weightUnit ?: WeightUnit.KG
+                        if (record != null) Text("Best set: ${unit.format(record.weightKg)} × ${record.reps} (est. 1RM ${unit.format(record.est1Rm)})", fontWeight = FontWeight.Bold)
                         Text("Performed in ${sessions.size} workout${if (sessions.size == 1) "" else "s"}", color = TextDim)
                         Text("Last: ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(sessions.first().startedAt))}", color = TextDim)
                     }
@@ -163,4 +164,3 @@ fun ExerciseDetailScreen(id: String, state: AppState, nav: NavHostController) {
     }
 }
 
-fun fmtKg(v: Double): String = if (v % 1.0 == 0.0) "${v.toInt()} kg" else "%.1f kg".format(v)

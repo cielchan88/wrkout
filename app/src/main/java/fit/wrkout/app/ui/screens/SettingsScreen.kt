@@ -14,6 +14,7 @@ import androidx.navigation.NavHostController
 import fit.wrkout.app.AppViewModel
 import fit.wrkout.app.data.AppState
 import fit.wrkout.app.data.Place
+import fit.wrkout.app.data.WeightUnit
 import fit.wrkout.app.ui.BigButton
 import fit.wrkout.app.ui.Panel
 import fit.wrkout.app.ui.SectionTitle
@@ -54,6 +55,22 @@ fun SettingsScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
                 Spacer(Modifier.width(8.dp))
                 Text(if (p.usesCustomPlan) "Edit my training days" else "Choose my own training days")
             }
+
+            SectionTitle("Weight unit")
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                WeightUnit.entries.forEachIndexed { i, u ->
+                    SegmentedButton(
+                        selected = p.weightUnit == u, onClick = { vm.setWeightUnit(u) },
+                        shape = SegmentedButtonDefaults.itemShape(i, WeightUnit.entries.size),
+                        label = { Text(u.label, maxLines = 1) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Used for entering and showing weights. Past workouts are converted, nothing is lost.",
+                color = TextDim, style = MaterialTheme.typography.bodySmall,
+            )
 
             SectionTitle("Data")
             Text("All data stays on this device. There is no account and nothing is uploaded.", color = TextDim)

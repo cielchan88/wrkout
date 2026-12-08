@@ -73,6 +73,36 @@ data class Workout(
         }
 }
 
+/**
+ * How weights are shown and typed. Logs always store kilograms, so switching units converts every past
+ * set on screen and loses nothing.
+ */
+@Serializable
+enum class WeightUnit(val label: String, private val kgPerUnit: Double) {
+    KG("kg", 1.0),
+    LB("lbs", 0.45359237);
+
+    fun fromKg(kg: Double): Double = kg / kgPerUnit
+    fun toKg(value: Double): Double = value * kgPerUnit
+
+    /** The number in this unit, rounded to 0.1 without a trailing zero: "61.2", "135". */
+    fun amount(kg: Double, decimal: Char = decimalSeparator()): String {
+        val tenths = Math.round(fromKg(kg) * 10)
+        val frac = Math.abs(tenths % 10)
+        return if (frac == 0L) (tenths / 10).toString() else "${tenths / 10}$decimal$frac"
+    }
+
+    /** "60 kg", "132.3 lbs". */
+    fun format(kg: Double, decimal: Char = decimalSeparator()): String = "${amount(kg, decimal)} $label"
+
+    /** What the user typed (comma or dot as the decimal mark), in kilograms; null if it isn't a number. */
+    fun parse(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.let(::toKg)
+
+    companion object {
+        fun decimalSeparator(): Char = java.text.DecimalFormatSymbols.getInstance().decimalSeparator
+    }
+}
+
 @Serializable
 data class Profile(
     val goal: Goal = Goal.BUILD_MUSCLE,
@@ -86,6 +116,7 @@ data class Profile(
     val customPlan: Boolean = false,
     /** Muscles per weekday (1 = Mon … 7 = Sun). Days missing or empty are rest days. */
     val customDays: Map<Int, Set<Muscle>> = emptyMap(),
+    val weightUnit: WeightUnit = WeightUnit.KG,
 ) {
     val available: Set<Equipment>
         get() = if (place == Place.GYM) Equipment.entries.toSet() else equipment

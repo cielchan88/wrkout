@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import fit.wrkout.app.data.AppState
 import fit.wrkout.app.data.Muscle
+import fit.wrkout.app.data.WeightUnit
 import fit.wrkout.app.data.Profile
 import fit.wrkout.app.data.Repository
 import fit.wrkout.app.data.WorkoutLog
@@ -30,6 +31,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Back to the generated split. The custom days are kept, so switching back restores them. */
     fun useAutoPlan() = repo.update { s -> s.copy(profile = s.profile?.copy(customPlan = false)) }
+
+    fun setWeightUnit(unit: WeightUnit) = repo.update { s -> s.copy(profile = s.profile?.copy(weightUnit = unit)) }
 
     fun saveLog(log: WorkoutLog) = repo.update { s ->
         val day = log.key.removePrefix("ch:").toIntOrNull()

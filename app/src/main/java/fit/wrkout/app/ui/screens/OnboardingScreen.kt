@@ -132,6 +132,18 @@ fun OnboardingScreen(initial: Profile?, onDone: (Profile) -> Unit, onCancel: (()
                             )
                         }
                     }
+                    Spacer(Modifier.height(28.dp))
+                    Text("Weight unit", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        WeightUnit.entries.forEachIndexed { i, u ->
+                            SegmentedButton(
+                                selected = p.weightUnit == u, onClick = { p = p.copy(weightUnit = u) },
+                                shape = SegmentedButtonDefaults.itemShape(i, WeightUnit.entries.size),
+                                label = { Text(u.label, maxLines = 1) },
+                            )
+                        }
+                    }
                 }
             }
         }

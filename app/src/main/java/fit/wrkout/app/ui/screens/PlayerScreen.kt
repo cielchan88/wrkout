@@ -54,14 +54,16 @@ class PlayerViewModel : ViewModel() {
     var timerRunning by mutableStateOf(false)
     var reps by mutableIntStateOf(0)
     var weight by mutableStateOf("")
+    var unit = WeightUnit.KG; private set
     val logs = mutableStateListOf<SetLog>()
     val startedAt = System.currentTimeMillis()
     var finishedAt = 0L
     private var history: List<WorkoutLog> = emptyList()
 
-    fun init(w: Workout, history: List<WorkoutLog>) {
+    fun init(w: Workout, history: List<WorkoutLog>, unit: WeightUnit) {
         if (steps.isNotEmpty()) return
         this.history = history
+        this.unit = unit
         steps = w.items.flatMap { item ->
             val ex = ExerciseDb.byId(item.exerciseId) ?: return@flatMap emptyList()
             (1..item.sets).map { PlayerStep(item, ex, it) }
@@ -78,7 +80,7 @@ class PlayerViewModel : ViewModel() {
         reps = s.item.target
         // Reuse the weight from this session's previous set, else from history.
         val prev = logs.lastOrNull { it.exerciseId == s.exercise.id } ?: Stats.lastSet(history, s.exercise.id)
-        weight = prev?.weightKg?.takeIf { it > 0 }?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() } ?: ""
+        weight = prev?.weightKg?.takeIf { it > 0 }?.let { unit.amount(it) } ?: ""
     }
 
     fun completeSet() {
@@ -86,7 +88,7 @@ class PlayerViewModel : ViewModel() {
         logs += if (s.exercise.timed) {
             SetLog(s.exercise.id, seconds = s.item.target - remaining.coerceAtLeast(0))
         } else {
-            SetLog(s.exercise.id, reps = reps, weightKg = weight.replace(',', '.').toDoubleOrNull() ?: 0.0)
+            SetLog(s.exercise.id, reps = reps, weightKg = unit.parse(weight) ?: 0.0)
         }
         advanceToRest()
     }
@@ -124,7 +126,7 @@ fun PlayerScreen(key: String, state: AppState, app: AppViewModel, nav: NavHostCo
     val workout = remember(key) { WorkoutResolver.resolve(key, state) }
     if (workout == null) { Text("Workout not found.", Modifier.systemBarsPadding().padding(16.dp)); return }
     val vm: PlayerViewModel = viewModel()
-    vm.init(workout, state.logs) // idempotent; must run before first read of steps
+    vm.init(workout, state.logs, state.profile?.weightUnit ?: WeightUnit.KG) // idempotent; must run before first read of steps
 
     // Keep the screen awake during a session.
     val view = LocalView.current
@@ -235,7 +237,7 @@ fun PlayerScreen(key: String, state: AppState, app: AppViewModel, nav: NavHostCo
                     OutlinedTextField(
                         value = vm.weight,
                         onValueChange = { v -> if (v.length <= 6 && v.all { it.isDigit() || it == '.' || it == ',' }) vm.weight = v },
-                        label = { Text("Weight (kg)") }, singleLine = true,
+                        label = { Text("Weight (${vm.unit.label})") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.width(180.dp), shape = RoundedCornerShape(14.dp),
                     )
@@ -292,7 +294,7 @@ private fun ColumnScope.Summary(workout: Workout, vm: PlayerViewModel, onSave: (
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SummaryStat("Time", clock(duration), Modifier.weight(1f))
             SummaryStat("Sets", vm.logs.size.toString(), Modifier.weight(1f))
-            SummaryStat("Volume", if (volume > 0) fmtKg(volume) else "–", Modifier.weight(1f))
+            SummaryStat("Volume", if (volume > 0) vm.unit.format(volume) else "–", Modifier.weight(1f))
         }
     }
     if (vm.logs.isNotEmpty()) {

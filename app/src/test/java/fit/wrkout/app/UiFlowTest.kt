@@ -68,6 +68,8 @@ open class UiFlowTest {
         rule.mainClock.autoAdvance = false // the player has running timers
         rule.mainClock.advanceTimeBy(1_500) // let the nav crossfade finish
         shot("09_player")
+        rule.onNodeWithText("Weight (kg)").performTextInput("40")
+        rule.mainClock.advanceTimeBy(100)
         rule.onNodeWithText("Done").performClick()
         rule.mainClock.advanceTimeBy(3_000)
         shot("10_rest")
@@ -76,6 +78,7 @@ open class UiFlowTest {
         rule.onNodeWithText("Finish now").performClick()
         rule.mainClock.advanceTimeBy(500)
         shot("11_summary")
+        rule.onNodeWithText("200 kg").assertExists() // 40 kg × 5 reps
         rule.onNodeWithText("Save workout").performClick()
         rule.mainClock.autoAdvance = true
 
@@ -113,12 +116,24 @@ open class UiFlowTest {
         // Settings and the schedule step reflect the custom week.
         rule.onNodeWithContentDescription("Settings").performClick()
         rule.onNodeWithText("Custom: Mon, Wed, Fri", substring = true).assertExists()
+        rule.onNodeWithText("lbs").performScrollTo().performClick()
         shot("17_settings_custom")
         rule.onNodeWithText("Edit preferences").performClick()
         repeat(4) { rule.onNodeWithText("Continue").performClick() }
         rule.onNodeWithText("You're on a custom weekly plan").assertExists()
         rule.onNodeWithText("Fri · Back · Biceps").assertExists()
+        rule.onNode(hasText("lbs") and isSelected()).performScrollTo().assertExists()
         shot("18_schedule_custom")
+
+        // Leave without saving, then read Progress in pounds: the 40 kg × 5 set from earlier.
+        repeat(5) { rule.onNodeWithContentDescription("Back").performClick() } // steps 5 → 1, then cancel
+        rule.onNodeWithContentDescription("Back").performClick() // Settings → Plan
+        rule.onNodeWithText("Progress").performClick()
+        for (text in listOf("88.2 lbs × 5", "102.9 lbs", "440.9 lbs")) {
+            rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text, substring = true))
+            rule.onNodeWithText(text, substring = true).assertExists()
+        }
+        shot("19_progress_lbs")
     }
 }
 
