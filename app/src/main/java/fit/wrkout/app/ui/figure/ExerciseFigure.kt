@@ -141,6 +141,7 @@ private fun DrawScope.drawScene(demo: Demo, r: Rig, ex: Exercise, x: Xf) {
         head(r, x)
         limb(r.lArm, null, arm = true, NEAR, outline = true, tint, 1f, x, side = false)
         limb(r.rArm, null, arm = true, NEAR, outline = true, tint, 1f, x, side = false)
+        traps(r, tint, x)
     }
     demo.props.filter { it.inFront }.forEach { it.draw(this, r, x) }
 }
@@ -208,8 +209,12 @@ private fun smoothClosed(pts: List<Offset>): Path = Path().apply {
     close()
 }
 
-/** Point on the torso: [t] along pelvis→neck, [off] across it (SIDE: + is the chest side; FRONT: + is screen-right). */
-private fun Rig.torsoAt(t: Float, off: Float) = lerp(pelvis, neck, t) + front * off
+/**
+ * Point on the torso: [t] along pelvis→neck, [off] across it (SIDE: + is the chest side; FRONT: + is screen-right).
+ * A shrug lifts the shoulder line: fully at the top, fading out down the chest and upper back.
+ */
+private fun Rig.torsoAt(t: Float, off: Float) =
+    lerp(pelvis, neck, t) + front * off + torsoDir * (shrug * ((t - 0.7f) / 0.3f).coerceIn(0f, 1f))
 
 // Torso outlines as (t, off) pairs: chest and belly in front, shoulder blades, low-back curve and glutes behind.
 private val SIDE_TORSO = listOf(
@@ -237,6 +242,7 @@ private fun DrawScope.torso(r: Rig, tint: Tint, x: Xf) {
     if (side) {
         b(Muscle.GLUTES, r.torsoAt(-0.12f, -7f), r.torsoAt(0.14f, -7.5f), 12f)
         b(Muscle.BACK, r.torsoAt(0.32f, -6.5f), r.torsoAt(0.95f, -6.5f), 10f)
+        b(Muscle.TRAPS, r.torsoAt(0.7f, -7.5f), r.torsoAt(1.04f, -4f), 8.5f)
         b(Muscle.ABS, r.torsoAt(0.08f, 5.5f), r.torsoAt(0.56f, 5.5f), 8f)
         b(Muscle.CHEST, r.torsoAt(0.6f, 6.5f), r.torsoAt(0.95f, 6f), 10f)
     } else {
@@ -252,6 +258,23 @@ private fun DrawScope.torso(r: Rig, tint: Tint, x: Xf) {
             fun seg(a: P, e: P) = drawLine(line, x.map(a), x.map(e), 1.1f * x.s, StrokeCap.Round)
             seg(r.torsoAt(0.16f, 0f), r.torsoAt(0.56f, 0f))
             for (t in listOf(0.27f, 0.38f, 0.49f)) seg(r.torsoAt(t, -4.2f), r.torsoAt(t, 4.2f))
+        }
+    }
+}
+
+/**
+ * FRONT view: the upper traps, the slope from the side of the neck over the top of each shoulder. Drawn over
+ * the arm roots (where the muscle sits) but never over the head. They bunch up as the shoulders shrug.
+ */
+private fun DrawScope.traps(r: Rig, tint: Tint, x: Xf) {
+    val c = tint.of(Muscle.TRAPS, 1f) ?: return
+    val up = r.torsoDir
+    val face = Path().apply { addOval(Rect(x.map(r.head), Body.HEAD_R * x.s)) }
+    clipPath(face, ClipOp.Difference) {
+        for ((s, arm) in listOf(1f to r.rArm, -1f to r.lArm)) {
+            val inner = r.neck + r.front * (3.5f * s) + up * (4.5f + 0.3f * r.shrug)
+            val outer = arm.root + up * 3f - r.front * (1.5f * s)
+            drawPath(capsule(inner, outer, 6f, 7f, 5f, x), c)
         }
     }
 }

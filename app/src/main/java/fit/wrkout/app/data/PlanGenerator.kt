@@ -14,14 +14,14 @@ object PlanGenerator {
         FULL_C("Full body C", listOf(QUADS to true, BACK to true, CHEST to true, GLUTES to false, SHOULDERS to false, ABS to false, BICEPS to false, TRICEPS to false, HAMSTRINGS to false)),
         UPPER("Upper body", listOf(CHEST to true, BACK to true, SHOULDERS to true, BACK to false, CHEST to false, BICEPS to false, TRICEPS to false, SHOULDERS to false, ABS to false)),
         LOWER("Lower body", listOf(QUADS to true, HAMSTRINGS to true, GLUTES to true, QUADS to false, CALVES to false, ABS to false, GLUTES to false, ABS to false)),
-        PUSH("Push: chest, shoulders, triceps", listOf(CHEST to true, SHOULDERS to true, CHEST to false, SHOULDERS to false, TRICEPS to false, TRICEPS to false, ABS to false)),
-        PULL("Pull: back and biceps", listOf(BACK to true, BACK to true, SHOULDERS to false, BICEPS to false, BICEPS to false, ABS to false, BACK to false)),
-        LEGS("Legs and glutes", listOf(QUADS to true, HAMSTRINGS to true, GLUTES to true, QUADS to false, CALVES to false, GLUTES to false, ABS to false, HAMSTRINGS to false)),
+        PUSH("Push: chest, shoulders, triceps", listOf(CHEST to true, SHOULDERS to true, CHEST to false, SHOULDERS to false, TRICEPS to true, TRICEPS to false, ABS to false)),
+        PULL("Pull: back and biceps", listOf(BACK to true, BACK to true, SHOULDERS to false, BICEPS to false, TRAPS to false, BICEPS to false, ABS to false, BACK to false)),
+        LEGS("Legs and glutes", listOf(QUADS to true, HAMSTRINGS to true, GLUTES to true, QUADS to false, HAMSTRINGS to false, CALVES to false, GLUTES to false, ABS to false)),
         ABS_CORE("Abs and core", listOf(ABS to false, ABS to false, ABS to false, ABS to false, ABS to false, ABS to false, ABS to false)),
         CHEST_DAY("Chest", listOf(CHEST to true, CHEST to true, CHEST to false, CHEST to false, TRICEPS to false, SHOULDERS to false, CHEST to false)),
-        BACK_DAY("Back", listOf(BACK to true, BACK to true, BACK to false, BACK to false, SHOULDERS to false, BICEPS to false, BACK to false)),
+        BACK_DAY("Back", listOf(BACK to true, BACK to true, BACK to false, BACK to false, TRAPS to false, SHOULDERS to false, BICEPS to false, BACK to false)),
         ARMS("Arms", listOf(BICEPS to false, TRICEPS to false, BICEPS to false, TRICEPS to false, BICEPS to false, TRICEPS to false, SHOULDERS to false)),
-        SHOULDERS_DAY("Shoulders", listOf(SHOULDERS to true, SHOULDERS to false, SHOULDERS to false, SHOULDERS to false, BACK to false, TRICEPS to false)),
+        SHOULDERS_DAY("Shoulders", listOf(SHOULDERS to true, SHOULDERS to false, SHOULDERS to false, TRAPS to false, SHOULDERS to false, BACK to false, TRICEPS to false)),
         HIIT("Fat-burn HIIT", listOf(CARDIO to false, QUADS to true, CARDIO to false, ABS to false, CARDIO to false, CHEST to true, CARDIO to false, ABS to false)),
     }
 
@@ -52,7 +52,7 @@ object PlanGenerator {
     }
 
     /** Training order inside a custom day: big, multi-joint groups first, then arms, calves, core, cardio. */
-    private val priority = listOf(QUADS, BACK, CHEST, HAMSTRINGS, GLUTES, SHOULDERS, BICEPS, TRICEPS, CALVES, ABS, CARDIO)
+    private val priority = listOf(QUADS, BACK, CHEST, HAMSTRINGS, GLUTES, SHOULDERS, TRAPS, BICEPS, TRICEPS, CALVES, ABS, CARDIO)
     private val bigMuscles = setOf(QUADS, BACK, CHEST, HAMSTRINGS, GLUTES, SHOULDERS)
 
     /**
@@ -150,6 +150,27 @@ object PlanGenerator {
         })
     }
 
+    /**
+     * The standard moves people expect to see in a program (bench press, rows, squats, shrugs…). In each
+     * slot they rank above the many variations, which stay in the library and in the ready-made workouts.
+     */
+    val staples = setOf(
+        "bb_bench_press", "incline_bb_bench", "db_bench_press", "incline_db_press", "machine_chest_press", "push_up",
+        "db_fly", "cable_fly", "pec_deck",
+        "pull_up", "chin_up", "lat_pulldown", "bb_row", "db_row", "db_bent_row", "seated_cable_row", "machine_row",
+        "deadlift", "inverted_row",
+        "bb_overhead_press", "db_shoulder_press", "machine_shoulder_press", "arnold_press", "pike_push_up",
+        "db_lateral_raise", "cable_lateral_raise", "face_pull", "db_rear_fly",
+        "db_shrug", "bb_shrug", "cable_shrug", "band_shrug",
+        "bb_curl", "db_curl", "hammer_curl", "cable_curl", "incline_db_curl", "machine_preacher_curl",
+        "cable_pushdown", "skull_crusher", "close_grip_bench", "db_overhead_ext", "cable_overhead_ext", "diamond_push_up", "chair_dip",
+        "crunch", "plank", "side_plank", "leg_raise", "hanging_knee_raise", "cable_crunch", "bicycle_crunch",
+        "bb_back_squat", "leg_press", "goblet_squat", "bulgarian_split_squat", "db_lunge", "leg_extension", "hack_squat", "bw_squat", "lunge",
+        "bb_rdl", "db_rdl", "leg_curl", "kb_swing", "hamstring_bridge",
+        "bb_hip_thrust", "db_hip_thrust", "glute_bridge", "cable_kickback",
+        "calf_raise", "db_calf_raise", "machine_calf_raise", "seated_calf_raise",
+    )
+
     fun candidates(muscle: Muscle, available: Set<Equipment>, level: Level): List<Exercise> =
         ExerciseDb.all.filter {
             it.primary == muscle && available.containsAll(it.equipment) && it.difficulty <= level
@@ -191,13 +212,16 @@ object PlanGenerator {
             slotIdx++
             val pool = candidates(muscle, available, level).filter { it.id !in used }
             if (pool.isEmpty()) { misses++; continue }
-            // Prefer equipment-loaded, harder moves first so a gym user isn't given push-ups.
-            val ranked = pool.sortedWith(
-                compareByDescending<Exercise> { if (preferCompound) it.compound else !it.compound }
-                    .thenByDescending { it.equipment.size }
-                    .thenByDescending { it.difficulty }
-            )
-            val top = ranked.take(if (preferCompound) 2 else 3)
+            // Rank: the kind of move the slot asks for (compound or isolation), then loaded before bodyweight
+            // (a gym user isn't given push-ups), then the standard moves before their variations.
+            fun tier(e: Exercise) = (if (e.compound == preferCompound) 4 else 0) +
+                (if (e.equipment.isNotEmpty()) 2 else 0) + (if (e.id in staples) 1 else 0)
+            val ranked = pool.sortedWith(compareByDescending<Exercise> { tier(it) }.thenByDescending { it.difficulty })
+            // Rotate through the whole best tier (2–6 moves), so days, weeks and shuffles reach every standard.
+            // Six at most: shuffling adds 7 to the variant, which must not be a multiple of the window.
+            val best = tier(ranked.first())
+            val window = ranked.count { tier(it) == best }.coerceIn(if (preferCompound) 2 else 3, 6)
+            val top = ranked.take(window)
             val choice = top[Math.floorMod(variant + slotIdx, top.size)]
             used += choice.id
             picked += choice

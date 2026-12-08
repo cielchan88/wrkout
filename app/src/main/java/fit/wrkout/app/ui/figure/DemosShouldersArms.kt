@@ -10,6 +10,8 @@ internal fun shouldersArms(): Map<String, Demo> {
     fun front(rh: P, torsoLen: Float = Body.TORSO, pelvisY: Number = 91) = Pose(
         p(0, pelvisY), 90f, rh = rh, lh = P(-rh.x, rh.y), rf = p(12, 7), lf = p(-12, 7), torsoLen = torsoLen,
     )
+    // Arms hang straight; the shoulders (and the weight with them) rise toward the ears.
+    val shrug = listOf(front(p(21, 84)).copy(straightArms = true), front(p(21, 91)).copy(straightArms = true, shrug = 7f))
 
     return mapOf(
         // ---------- SHOULDERS ----------
@@ -56,6 +58,31 @@ internal fun shouldersArms(): Map<String, Demo> {
             listOf(front(p(22, 84)), front(p(73, 138)).copy(lh = p(-22, 84))), View.FRONT,
             props = listOf(Block(-52, 0, -44, 40), Cable(at(-48, 14), RH, front = true), Handle(RH)),
         ),
+        // ---------- TRAPS ----------
+        "db_shrug" to Demo(shrug, View.FRONT, props = listOf(Dumbbell(RH), Dumbbell(LH)), moveMs = 700, holdMs = 400),
+        "bb_shrug" to Demo(shrug, View.FRONT, props = listOf(FrontBarbell(LH, RH)), moveMs = 700, holdMs = 400),
+        "cable_shrug" to Demo(
+            shrug, View.FRONT, moveMs = 700, holdMs = 400,
+            props = listOf(
+                Block(-9, 0, 9, 16), Cable(at(0, 12), RH, front = true), Cable(at(0, 12), LH, front = true),
+                Pole(LH.off(-5, 0), RH.off(5, 0), 3f, front = true),
+            ),
+        ),
+        "band_shrug" to Demo(
+            shrug, View.FRONT, props = listOf(Band(at(10, 4), RH), Band(at(-10, 4), LH)), moveMs = 700, holdMs = 400,
+        ),
+        "scapular_pull_up" to run {
+            // Arms stay straight and the hands stay on the bar: pulling the shoulders down lifts the body.
+            fun hang(pelvisY: Float, shrug: Float) = Pose(
+                p(0, pelvisY), 90f, rh = p(27, 212), lh = p(-27, 212), rf = p(8, pelvisY - 84), lf = p(-8, pelvisY - 84),
+                straightArms = true, straightLegs = true, shrug = shrug,
+            )
+            Demo(
+                listOf(hang(94.9f, 10f), hang(104.9f, 0f)), View.FRONT, moveMs = 700, holdMs = 400,
+                props = listOf(Pole(at(-62, 212), at(62, 212), 4f), Pole(at(-62, 212), at(-62, 236), 4f), Pole(at(62, 212), at(62, 236), 4f)),
+            )
+        },
+        "wall_angel" to Demo(listOf(front(p(46, 162)), front(p(50, 188))), View.FRONT, moveMs = 1100),
         // ---------- BICEPS ----------
         "db_curl" to Demo(curl, props = listOf(Dumbbell(RH))),
         "hammer_curl" to Demo(curl, props = listOf(Dumbbell(RH))),

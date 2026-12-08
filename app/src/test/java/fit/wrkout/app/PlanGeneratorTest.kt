@@ -83,6 +83,38 @@ class PlanGeneratorTest {
         assertEquals(ExerciseDb.all.size, ExerciseDb.all.map { it.id }.toSet().size)
     }
 
+    // ---- Standard moves (bench press, rows, shrugs…) must actually turn up in plans ----
+
+    @Test fun everyStandardMoveTurnsUpInSomePlan() {
+        assertEquals(emptySet<String>(), PlanGenerator.staples - ExerciseDb.all.map { it.id }.toSet())
+        val kits = listOf(
+            Place.GYM to emptySet(), Place.HOME to emptySet(), Place.HOME to setOf(Equipment.DUMBBELL),
+            Place.HOME to setOf(Equipment.DUMBBELL, Equipment.BENCH), Place.HOME to setOf(Equipment.BAND, Equipment.PULLUP_BAR),
+        )
+        val seen = mutableSetOf<String>()
+        for ((place, kit) in kits) for (g in Goal.entries) for (l in Level.entries) for (d in 2..6) for (seed in 0..6) {
+            PlanGenerator.weeklyPlan(Profile(g, l, place, kit, d, 60, planSeed = seed)).days
+                .forEach { day -> day.workout.items.forEach { seen += it.exerciseId } }
+        }
+        assertEquals("never picked", emptySet<String>(), PlanGenerator.staples - seen)
+    }
+
+    @Test fun gymBeginnersGetTheBenchPresses() {
+        // Reported: the bench press and incline bench press never came up. They are beginner moves now and
+        // appear within a few shuffles of the default three-day plan.
+        val seen = (0..6).flatMap { seed ->
+            PlanGenerator.weeklyPlan(Profile(level = Level.BEGINNER, place = Place.GYM, daysPerWeek = 3, planSeed = seed))
+                .days.flatMap { d -> d.workout.items.map { it.exerciseId } }
+        }.toSet()
+        assertTrue(seen.toString(), seen.containsAll(listOf("bb_bench_press", "incline_bb_bench", "db_bench_press", "incline_db_press")))
+    }
+
+    @Test fun pullDaysTrainTheTraps() {
+        val p = Profile(level = Level.BEGINNER, place = Place.GYM, daysPerWeek = 5, minutes = 30)
+        val pull = PlanGenerator.weeklyPlan(p).days[1].workout
+        assertTrue(pull.title, pull.items.any { ExerciseDb.byId(it.exerciseId)!!.primary == TRAPS })
+    }
+
     // ---- Custom plan: the user picks the muscles for each weekday ----
 
     private val pushLegsPull = mapOf(
@@ -136,6 +168,7 @@ class PlanGeneratorTest {
         assertEquals("Leg day", PlanGenerator.customTitle(setOf(GLUTES, QUADS, HAMSTRINGS, ABS)))
         assertEquals("Full body", PlanGenerator.customTitle(Muscle.entries.toSet() - CARDIO))
         assertEquals("Back · Biceps", PlanGenerator.customTitle(setOf(BICEPS, BACK)))
+        assertEquals("Back · Traps · Biceps", PlanGenerator.customTitle(setOf(BICEPS, TRAPS, BACK)))
         assertEquals("Cardio", PlanGenerator.customTitle(setOf(CARDIO)))
         assertEquals("Upper body", PlanGenerator.customTitle(PlanGenerator.UPPER_DAY + ABS))
         PlanGenerator.presets.filter { it.second.isNotEmpty() }.forEach { (_, m) -> assertTrue(PlanGenerator.slotsFor(m).isNotEmpty()) }

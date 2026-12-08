@@ -35,6 +35,7 @@ fun muscleColor(m: Muscle): Color = when (m) {
     Muscle.CHEST -> Color(0xFFFF6B4A)
     Muscle.BACK -> Color(0xFF4A9DFF)
     Muscle.SHOULDERS -> Color(0xFFB57BFF)
+    Muscle.TRAPS -> Color(0xFF7D7AFF)
     Muscle.BICEPS -> Color(0xFFFF4FA3)
     Muscle.TRICEPS -> Color(0xFFFF8FC8)
     Muscle.ABS -> Brand

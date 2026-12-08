@@ -64,6 +64,26 @@ class Plate(private val at: Pt, private val radius: Float = 18f) : Prop(true) {
     }
 }
 
+/** Barbell seen from the front, held at [a] and [b]: the bar runs on past the hands to plates seen edge-on. */
+class FrontBarbell(private val a: Pt, private val b: Pt, private val radius: Float = 20f) : Prop(true) {
+    private fun ends(r: Rig): Pair<P, P> {
+        val pa = a(r); val pb = b(r); val u = (pb - pa).norm()
+        return pa - u * 30f to pb + u * 30f
+    }
+    override fun points(r: Rig) = ends(r).let { (l, h) -> listOf(l + p(-8, -radius), h + p(8, radius)) }
+    override fun draw(d: DrawScope, r: Rig, x: Xf) {
+        val (l, h) = ends(r)
+        val u = (h - l).norm()
+        d.drawLine(METAL, x.map(l - u * 8f), x.map(h + u * 8f), 3f * x.s, StrokeCap.Round)
+        for (c in listOf(l, h)) {
+            val tl = x.map(c + p(-3.5, radius)); val br = x.map(c + p(3.5, -radius))
+            val size = Size(br.x - tl.x, br.y - tl.y)
+            d.drawRoundRect(IRON, tl, size, CornerRadius(2f * x.s))
+            d.drawRoundRect(METAL, tl, size, CornerRadius(2f * x.s), style = Stroke(1.6f * x.s))
+        }
+    }
+}
+
 class Kettlebell(private val at: Pt) : Prop(true) {
     override fun points(r: Rig) = at(r).let { listOf(it, it + p(0, -22)) }
     override fun draw(d: DrawScope, r: Rig, x: Xf) {

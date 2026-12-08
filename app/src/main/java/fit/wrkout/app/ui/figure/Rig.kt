@@ -61,6 +61,7 @@ data class Pose(
     val torsoLen: Float = Body.TORSO, // < TORSO fakes foreshortening in FRONT view
     val elbows: Int = -1,            // flip to +1 when the arm leaves the side plane (bar on the back)
     val legs: Boolean = true,
+    val shrug: Float = 0f,           // shoulders lifted toward the ears, along the torso (figure units)
 )
 
 fun lerp(a: Pose, b: Pose, t: Float) = a.copy(
@@ -68,6 +69,7 @@ fun lerp(a: Pose, b: Pose, t: Float) = a.copy(
     rh = lerp(a.rh, b.rh, t), lh = lerp(a.lh, b.lh, t), rf = lerp(a.rf, b.rf, t), lf = lerp(a.lf, b.lf, t),
     head = lerp(a.head, b.head, t), point = lerp(a.point, b.point, t),
     lPoint = if (a.lPoint == null && b.lPoint == null) null else lerp(a.lPoint ?: a.point, b.lPoint ?: b.point, t), torsoLen = lerp(a.torsoLen, b.torsoLen, t),
+    shrug = lerp(a.shrug, b.shrug, t),
 )
 
 /** A solved two-bone limb. [bend] is the IK side the middle joint was put on (see [limb]). */
@@ -84,6 +86,8 @@ class Rig(
     val pelvis: P, val neck: P, val head: P, val torsoDir: P,
     val rArm: Limb, val lArm: Limb, val rLeg: Limb, val lLeg: Limb,
     val rToe: P, val lToe: P, val legs: Boolean,
+    /** How far the shoulders are lifted ([Pose.shrug]); the top of the torso outline rises with them. */
+    val shrug: Float = 0f,
 ) {
     /** Facing direction of the face/chest (SIDE view). */
     val front: P get() = P(torsoDir.y, -torsoDir.x)
@@ -107,7 +111,7 @@ fun limb(root: P, target: P, a: Float, b: Float, sign: Int, straight: Boolean): 
     return Limb(root, mid, mid + (target - mid).norm() * b, reach, sign)
 }
 
-/** Where the limbs attach for a pose: shoulders and hips. In SIDE view both sides share one point. */
+/** Where the limbs attach for a pose: shoulders and hips. In SIDE view both sides share one point. Shrugging lifts the shoulders. */
 class Joints(val neck: P, val side: P, val rs: P, val ls: P, val rhip: P, val lhip: P)
 
 fun joints(pose: Pose, view: View): Joints {
@@ -115,10 +119,11 @@ fun joints(pose: Pose, view: View): Joints {
     val neck = pose.pelvis + d * pose.torsoLen
     val side = P(d.y, -d.x) // screen-right when upright
     val front = view == View.FRONT
+    val lift = d * pose.shrug
     return Joints(
         neck, side,
-        rs = if (front) neck + side * Body.SHOULDER_HALF else neck,
-        ls = if (front) neck - side * Body.SHOULDER_HALF else neck,
+        rs = (if (front) neck + side * Body.SHOULDER_HALF else neck) + lift,
+        ls = (if (front) neck - side * Body.SHOULDER_HALF else neck) + lift,
         rhip = if (front) pose.pelvis + side * Body.HIP_HALF else pose.pelvis,
         lhip = if (front) pose.pelvis - side * Body.HIP_HALF else pose.pelvis,
     )
@@ -194,6 +199,6 @@ fun solve(pose: Pose, view: View): Rig {
     }
     return Rig(
         view, pose.pelvis, neck, head, d, rArm, lArm, rLeg, lLeg,
-        toe(rLeg, 1f, pose.point), toe(lLeg, -1f, pose.lPoint ?: pose.point), pose.legs,
+        toe(rLeg, 1f, pose.point), toe(lLeg, -1f, pose.lPoint ?: pose.point), pose.legs, pose.shrug,
     )
 }

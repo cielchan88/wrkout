@@ -39,12 +39,12 @@ fun LibraryScreen(nav: NavHostController) {
     var equipment by rememberSaveable { mutableStateOf<Equipment?>(null) }
 
     val list = remember(query, muscle, bodyweightOnly, equipment) {
-        ExerciseDb.all.filter { e ->
-            (query.isBlank() || e.name.contains(query.trim(), ignoreCase = true)) &&
-                (muscle == null || e.primary == muscle || muscle in e.secondary) &&
+        val filtered = ExerciseDb.all.filter { e ->
+            (muscle == null || e.primary == muscle || muscle in e.secondary) &&
                 (!bodyweightOnly || e.equipment.isEmpty()) &&
                 (equipment == null || equipment in e.equipment)
-        }.sortedBy { it.name }
+        }
+        ExerciseSearch.search(query, filtered)
     }
 
     val bar = TopAppBarDefaults.pinnedScrollBehavior()

@@ -33,7 +33,7 @@ enum class Equipment(val label: String) {
 
 @Serializable
 enum class Muscle(val label: String) {
-    CHEST("Chest"), BACK("Back"), SHOULDERS("Shoulders"), BICEPS("Biceps"), TRICEPS("Triceps"),
+    CHEST("Chest"), BACK("Back"), SHOULDERS("Shoulders"), TRAPS("Traps"), BICEPS("Biceps"), TRICEPS("Triceps"),
     ABS("Abs"), QUADS("Quads"), HAMSTRINGS("Hamstrings"), GLUTES("Glutes"), CALVES("Calves"),
     CARDIO("Cardio"),
 }

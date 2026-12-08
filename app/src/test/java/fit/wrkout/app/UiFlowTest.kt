@@ -58,8 +58,15 @@ open class UiFlowTest {
 
         rule.onNodeWithText("Exercises").performClick()
         shot("07_library")
-        rule.onNodeWithText("Search", substring = true).performTextInput("goblet")
-        rule.onNodeWithText("Goblet squat").performClick()
+        // Words match in any order, across name, muscle and equipment: both incline presses come up.
+        rule.onNodeWithText("Search", substring = true).performTextInput("incline bench press")
+        rule.onNodeWithText("Incline barbell bench press").assertExists()
+        rule.onNodeWithText("Incline dumbbell press").assertExists()
+        rule.onNodeWithText("2 results").assertExists()
+        shot("07b_library_search")
+        rule.onNode(hasSetTextAction()).performTextReplacement("shrug")
+        rule.onNodeWithText("4 results").assertExists()
+        rule.onNodeWithText("Dumbbell shrug").performClick()
         shot("08_exercise_detail")
         rule.onNodeWithContentDescription("Back").performClick()
 
