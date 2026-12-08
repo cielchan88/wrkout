@@ -62,7 +62,7 @@ fun ProgressScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
 
             item {
                 SectionTitle("Workouts per week")
-                WeeklyChart(Stats.weeklyCounts(logs), target = state.profile?.daysPerWeek ?: 0)
+                WeeklyChart(Stats.weeklyCounts(logs), target = state.profile?.trainingDays ?: 0)
             }
 
             val muscles = Stats.setsByMuscle(logs)

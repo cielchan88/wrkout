@@ -47,6 +47,8 @@ android {
             it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             it.systemProperty("screenshotDir", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
+            System.getProperty("motion")?.let { ids -> it.systemProperty("motion", ids) }
+            System.getProperty("sheet")?.let { ids -> it.systemProperty("sheet", ids) }
         }
     }
 }

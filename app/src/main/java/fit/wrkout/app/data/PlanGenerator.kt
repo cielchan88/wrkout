@@ -51,7 +51,68 @@ object PlanGenerator {
         else -> listOf(Focus.PUSH, Focus.PULL, Focus.LEGS, Focus.PUSH, Focus.PULL, Focus.LEGS)
     }
 
+    /** Training order inside a custom day: big, multi-joint groups first, then arms, calves, core, cardio. */
+    private val priority = listOf(QUADS, BACK, CHEST, HAMSTRINGS, GLUTES, SHOULDERS, BICEPS, TRICEPS, CALVES, ABS, CARDIO)
+    private val bigMuscles = setOf(QUADS, BACK, CHEST, HAMSTRINGS, GLUTES, SHOULDERS)
+
+    /**
+     * Exercise slots for a day built from chosen muscles: one compound lift per big muscle (isolation for
+     * the small ones), then further isolation rounds through the same muscles until the session is full.
+     */
+    fun slotsFor(muscles: Set<Muscle>): List<Pair<Muscle, Boolean>> {
+        val ordered = priority.filter { it in muscles }
+        if (ordered.isEmpty()) return emptyList()
+        return ordered.map { it to (it in bigMuscles) } + List(3) { ordered.map { it to false } }.flatten()
+    }
+
+    val PUSH_DAY = setOf(CHEST, SHOULDERS, TRICEPS)
+    val PULL_DAY = setOf(BACK, BICEPS)
+    val LEG_DAY = setOf(QUADS, HAMSTRINGS, GLUTES, CALVES)
+    val UPPER_DAY = setOf(CHEST, BACK, SHOULDERS, BICEPS, TRICEPS)
+    val FULL_BODY = setOf(QUADS, BACK, CHEST, HAMSTRINGS, GLUTES, SHOULDERS, BICEPS, TRICEPS, ABS)
+
+    /** One-tap choices in the custom plan editor. */
+    val presets: List<Pair<String, Set<Muscle>>> = listOf(
+        "Push" to PUSH_DAY, "Pull" to PULL_DAY, "Legs" to LEG_DAY, "Upper" to UPPER_DAY,
+        "Full body" to FULL_BODY, "Core" to setOf(ABS), "Cardio" to setOf(CARDIO), "Rest" to emptySet(),
+    )
+
+    /** "Leg day", "Upper body", "Full body", or the muscles joined: "Chest · Shoulders · Triceps". */
+    fun customTitle(muscles: Set<Muscle>): String = when {
+        muscles.size >= 8 -> "Full body"
+        muscles.containsAll(setOf(QUADS, HAMSTRINGS, GLUTES)) && LEG_DAY.containsAll(muscles - ABS) -> "Leg day"
+        muscles - ABS == UPPER_DAY -> "Upper body"
+        else -> priority.filter { it in muscles }.joinToString(" · ") { it.label }
+    }
+
+    /** The automatic plan's days as editor presets: a starting point for a custom plan. */
+    fun autoDays(p: Profile): Map<Int, Set<Muscle>> {
+        val foci = split(p.daysPerWeek)
+        return schedule(p.daysPerWeek).withIndex().associate { (i, day) ->
+            day to when (foci[i]) {
+                Focus.FULL_A, Focus.FULL_B, Focus.FULL_C -> FULL_BODY
+                Focus.UPPER -> UPPER_DAY
+                Focus.LOWER, Focus.LEGS -> LEG_DAY
+                Focus.PUSH -> PUSH_DAY
+                Focus.PULL -> PULL_DAY
+                Focus.HIIT -> setOf(CARDIO)
+                else -> foci[i].slots.map { it.first }.toSet()
+            }
+        }
+    }
+
+    /** Muscles that want about two days between hard sessions; abs, calves and cardio bounce back faster. */
+    private val slowRecovery = setOf(CHEST, BACK, SHOULDERS, BICEPS, TRICEPS, QUADS, HAMSTRINGS, GLUTES)
+
+    /** Consecutive days (Sunday wraps to Monday) that load the same slow-recovering muscles. */
+    fun backToBack(days: Map<Int, Set<Muscle>>): List<Triple<Int, Int, Set<Muscle>>> = (1..7).mapNotNull { d ->
+        val next = d % 7 + 1
+        val shared = days[d].orEmpty() intersect days[next].orEmpty() intersect slowRecovery
+        if (shared.isEmpty()) null else Triple(d, next, shared)
+    }
+
     fun weeklyPlan(p: Profile): WeeklyPlan {
+        if (p.usesCustomPlan) return customWeek(p)
         val days = schedule(p.daysPerWeek)
         val foci = split(p.daysPerWeek)
         return WeeklyPlan(days.mapIndexed { i, weekday ->
@@ -66,6 +127,26 @@ object PlanGenerator {
                 maxMinutes = p.minutes,
             )
             PlanDay(weekday, w.copy(title = "Day ${i + 1} · ${foci[i].label}"))
+        })
+    }
+
+    private fun customWeek(p: Profile): WeeklyPlan {
+        val days = p.customDays.filterValues { it.isNotEmpty() }.toSortedMap()
+        return WeeklyPlan(days.entries.mapIndexed { i, (weekday, muscles) ->
+            val cardioDay = CARDIO in muscles && muscles.all { it == CARDIO || it == ABS }
+            val w = build(
+                id = "plan:$i",
+                slots = slotsFor(muscles),
+                hiit = cardioDay,
+                goal = p.goal,
+                level = p.level,
+                available = p.available,
+                count = exercisesPerSession(p.minutes),
+                variant = i + p.planSeed * 7,
+                title = customTitle(muscles),
+                maxMinutes = p.minutes,
+            )
+            PlanDay(weekday, w)
         })
     }
 
@@ -85,14 +166,28 @@ object PlanGenerator {
         title: String = focus.label,
         subtitle: String = "",
         maxMinutes: Int? = null,
+    ): Workout = build(id, focus.slots, focus == Focus.HIIT, goal, level, available, count, variant, title, subtitle, maxMinutes)
+
+    fun build(
+        id: String,
+        slots: List<Pair<Muscle, Boolean>>,
+        hiit: Boolean,
+        goal: Goal,
+        level: Level,
+        available: Set<Equipment>,
+        count: Int,
+        variant: Int,
+        title: String,
+        subtitle: String = "",
+        maxMinutes: Int? = null,
     ): Workout {
         val used = mutableSetOf<String>()
         val picked = mutableListOf<Exercise>()
         var slotIdx = 0
         // Walk the slot list (wrapping) until we have enough exercises or nothing new fits.
         var misses = 0
-        while (picked.size < count && misses < focus.slots.size) {
-            val (muscle, preferCompound) = focus.slots[slotIdx % focus.slots.size]
+        while (picked.size < count && slots.isNotEmpty() && misses < slots.size) {
+            val (muscle, preferCompound) = slots[slotIdx % slots.size]
             slotIdx++
             val pool = candidates(muscle, available, level).filter { it.id !in used }
             if (pool.isEmpty()) { misses++; continue }
@@ -109,7 +204,29 @@ object PlanGenerator {
             misses = 0
         }
 
-        if (goal == Goal.LOSE_WEIGHT && focus != Focus.HIIT && picked.none { it.primary == CARDIO }) {
+        // Thin pools (one muscle, little equipment): top up with moves that also work a wanted muscle,
+        // strength moves before cardio, so a shoulders-only day at home still fills the session.
+        if (picked.size < count) {
+            val wanted = slots.map { it.first }.distinct()
+            val extra = ExerciseDb.all.filter { e ->
+                e.id !in used && available.containsAll(e.equipment) && e.difficulty <= level && e.secondary.any { it in wanted }
+            }.sortedWith(
+                compareBy<Exercise> { it.primary == CARDIO && CARDIO !in wanted }
+                    .thenBy { e -> wanted.indexOfFirst { it in e.secondary } }
+                    .thenByDescending { it.equipment.size }
+                    .thenByDescending { it.difficulty }
+            ).toMutableList()
+            var k = 0
+            while (picked.size < count && extra.isNotEmpty()) {
+                val top = extra.take(3)
+                val choice = top[Math.floorMod(variant + k++, top.size)]
+                extra.remove(choice)
+                used += choice.id
+                picked += choice
+            }
+        }
+
+        if (goal == Goal.LOSE_WEIGHT && !hiit && picked.none { it.primary == CARDIO }) {
             val finisher = candidates(CARDIO, available, level)
             if (finisher.isNotEmpty()) {
                 if (picked.size >= count) picked.removeAt(picked.lastIndex)
@@ -117,7 +234,7 @@ object PlanGenerator {
             }
         }
 
-        var items = picked.map { prescribe(it, goal, level, focus == Focus.HIIT) }
+        var items = picked.map { prescribe(it, goal, level, hiit) }
         val sub = subtitle.ifEmpty { "${goal.label} · ${level.label}" }
         if (maxMinutes != null) items = fitToTime(items, maxMinutes)
         return Workout(id, title, sub, level, items)

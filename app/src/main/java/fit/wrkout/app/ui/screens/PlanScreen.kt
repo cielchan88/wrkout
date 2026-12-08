@@ -27,7 +27,7 @@ import fit.wrkout.app.ui.*
 import fit.wrkout.app.ui.theme.*
 import java.time.LocalDate
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PlanScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
     val profile = state.profile ?: return
@@ -53,7 +53,13 @@ fun PlanScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             item {
-                Text("${profile.goal.label} · ${profile.daysPerWeek}× per week · ${profile.place.label}", color = TextDim)
+                Text(
+                    listOfNotNull(
+                        "Custom plan".takeIf { profile.usesCustomPlan }, profile.goal.label,
+                        "${profile.trainingDays}× per week", profile.place.label,
+                    ).joinToString(" · "),
+                    color = TextDim,
+                )
                 Spacer(Modifier.height(12.dp))
                 WeekStrip(plan, doneKeys, todayDow)
             }
@@ -98,10 +104,22 @@ fun PlanScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
             }
 
             item {
-                SectionTitle("This week") {
-                    TextButton(onClick = vm::regeneratePlan) {
-                        Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Shuffle")
-                    }
+                SectionTitle("This week")
+                // Chips wrap onto a second line on narrow screens with large fonts instead of squeezing the title.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 6.dp),
+                ) {
+                    AssistChip(
+                        onClick = { nav.navigate("custom-plan") },
+                        label = { Text(if (profile.usesCustomPlan) "Edit my days" else "Customize days") },
+                        leadingIcon = { Icon(Icons.Filled.EditCalendar, null, Modifier.size(AssistChipDefaults.IconSize)) },
+                    )
+                    AssistChip(
+                        onClick = vm::regeneratePlan,
+                        label = { Text("Shuffle exercises") },
+                        leadingIcon = { Icon(Icons.Filled.Refresh, null, Modifier.size(AssistChipDefaults.IconSize)) },
+                    )
                 }
             }
             items(plan.days.size) { i ->

@@ -160,7 +160,7 @@ fun WorkoutCard(w: Workout, modifier: Modifier = Modifier, badge: String? = null
         if (first != null) ExerciseThumb(first, 64.dp, 16.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(w.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(w.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text("${w.estMinutes} min · ${w.items.size} exercises", style = MaterialTheme.typography.bodySmall, color = TextDim)
             if (badge != null) { Spacer(Modifier.height(6.dp)); Pill(badge, Brand) }

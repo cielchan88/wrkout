@@ -83,6 +83,7 @@ fun WrkoutApp(vm: AppViewModel = viewModel(factory = AppViewModel.Factory)) {
             composable("progress") { ProgressScreen(state, vm, nav) }
             composable("challenge") { ChallengeScreen(state, vm, nav) }
             composable("settings") { SettingsScreen(state, vm, nav) }
+            composable("custom-plan") { CustomPlanScreen(state, vm, nav) }
             composable("edit-profile") {
                 OnboardingScreen(initial = state.profile, onDone = { vm.saveProfile(it); nav.popBackStack() }, onCancel = { nav.popBackStack() })
             }

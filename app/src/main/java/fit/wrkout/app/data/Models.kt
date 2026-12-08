@@ -31,6 +31,7 @@ enum class Equipment(val label: String) {
     MACHINE("Machines"),
 }
 
+@Serializable
 enum class Muscle(val label: String) {
     CHEST("Chest"), BACK("Back"), SHOULDERS("Shoulders"), BICEPS("Biceps"), TRICEPS("Triceps"),
     ABS("Abs"), QUADS("Quads"), HAMSTRINGS("Hamstrings"), GLUTES("Glutes"), CALVES("Calves"),
@@ -81,9 +82,18 @@ data class Profile(
     val daysPerWeek: Int = 3,
     val minutes: Int = 30,
     val planSeed: Int = 0,
+    /** When on, [customDays] decides what is trained on each weekday instead of the automatic split. */
+    val customPlan: Boolean = false,
+    /** Muscles per weekday (1 = Mon … 7 = Sun). Days missing or empty are rest days. */
+    val customDays: Map<Int, Set<Muscle>> = emptyMap(),
 ) {
     val available: Set<Equipment>
         get() = if (place == Place.GYM) Equipment.entries.toSet() else equipment
+
+    /** The custom schedule is in use (turned on and has at least one training day). */
+    val usesCustomPlan: Boolean get() = customPlan && customDays.values.any { it.isNotEmpty() }
+
+    val trainingDays: Int get() = if (usesCustomPlan) customDays.count { it.value.isNotEmpty() } else daysPerWeek
 }
 
 @Serializable

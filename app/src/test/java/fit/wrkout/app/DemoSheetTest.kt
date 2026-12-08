@@ -36,7 +36,8 @@ class DemoSheetTest {
 
     @Test fun renderSheets() {
         val out = File(System.getProperty("screenshotDir") ?: "build/screenshots", "../demo-sheets").canonicalFile.apply { mkdirs() }
-        val pages = ExerciseDb.all.chunked(16)
+        val only = System.getProperty("sheet")?.takeIf { it.isNotBlank() }?.split(",")?.toSet()
+        val pages = ExerciseDb.all.filter { only == null || it.id in only }.chunked(16)
         var page by mutableIntStateOf(0)
         rule.setContent {
             Column(Modifier.fillMaxSize().background(Bg).padding(4.dp)) {

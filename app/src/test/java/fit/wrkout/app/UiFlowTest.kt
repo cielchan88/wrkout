@@ -84,6 +84,41 @@ open class UiFlowTest {
         rule.onNodeWithText("Plan").performClick()
         rule.onNodeWithText("Day 1 of 21").performScrollTo().performClick()
         shot("13_challenge")
+        rule.onNodeWithContentDescription("Back").performClick()
+
+        // Custom plan: chest, shoulders and triceps on Monday, legs on Wednesday, back and biceps on Friday.
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Customize days"))
+        rule.onNodeWithText("Customize days").performClick()
+        shot("14_custom_plan")
+        rule.onNodeWithText("Push").performScrollTo().performClick() // Monday starts open
+        fun pick(day: String, preset: String) {
+            rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(day))
+            rule.onNodeWithText(day).performClick()
+            rule.onNodeWithText(preset).performScrollTo().performClick()
+        }
+        pick("Wednesday", "Legs")
+        pick("Friday", "Pull")
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Friday"))
+        shot("15_custom_plan_edited")
+        rule.onNodeWithText("Save plan").performClick()
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Custom plan", substring = true))
+        rule.onNodeWithText("Custom plan", substring = true).assertExists()
+        for (title in listOf("Chest · Shoulders · Triceps", "Leg day", "Back · Biceps")) {
+            rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(title))
+            rule.onAllNodesWithText(title).onFirst().assertExists()
+        }
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("This week"))
+        shot("16_plan_custom")
+
+        // Settings and the schedule step reflect the custom week.
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.onNodeWithText("Custom: Mon, Wed, Fri", substring = true).assertExists()
+        shot("17_settings_custom")
+        rule.onNodeWithText("Edit preferences").performClick()
+        repeat(4) { rule.onNodeWithText("Continue").performClick() }
+        rule.onNodeWithText("You're on a custom weekly plan").assertExists()
+        rule.onNodeWithText("Fri · Back · Biceps").assertExists()
+        shot("18_schedule_custom")
     }
 }
 

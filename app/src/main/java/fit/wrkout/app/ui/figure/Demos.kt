@@ -20,7 +20,28 @@ internal fun line(pivot: P, toPelvis: Float, shoulderY: Number): Pair<P, Float> 
     return pivot + dir(ang) * toPelvis to ang
 }
 
+/** Like [line], for a body leaning back (head toward −x of the pivot): doorway rows, table rows. */
+internal fun lineBack(pivot: P, toPelvis: Float, shoulderY: Number): Pair<P, Float> {
+    val (_, ang) = line(pivot, toPelvis, shoulderY)
+    return pivot + dir(180f - ang) * toPelvis to 180f - ang
+}
+
 internal fun shoulderOf(pelvis: P, torso: Float) = pelvis + dir(torso) * Body.TORSO
+
+/** Leaning back from the feet at (42, 7), body straight, hands on a door frame. */
+internal fun doorLean(shoulderY: Number, hands: P): Pose {
+    val (pelvis, ang) = lineBack(p(42, 7), LEG, shoulderY)
+    return Pose(pelvis, ang, rh = hands, rf = p(42, 7))
+}
+
+/** Leg-press sled: seat, back rest and rail (hips at (0, 40)). */
+internal fun legPressSled(): List<Prop> =
+    listOf(Block(-30, 0, 15, 26), Pole(at(-7.7, 30.8), at(-65.2, 79), 9f), Pole(at(30, 40), at(120, 130), 4f))
+
+/** Seat and back pad of an incline bench (about 50°) with the hips at (0, 52). */
+internal fun inclineBench(): List<Prop> = listOf(
+    Block(-12, 38, 26, 46), Pole(at(6, 0), at(6, 38), 5f), Pole(at(-9.2, 44.3), at(-54.2, 97.9), 9f),
+)
 
 /** Straight-body plank pose on the toes ([ankle]) or knees ([knee]), with hands at [hands]. */
 internal fun plank(ankle: P? = null, knee: P? = null, shoulderY: Number, hands: (P) -> P): Pose {

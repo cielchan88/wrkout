@@ -6,6 +6,8 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.sign
+import kotlin.math.PI
 
 /** 2D point in figure space: x to the right, y up, floor at y = 0, standing height ≈ 170. */
 data class P(val x: Float, val y: Float) {
@@ -68,7 +70,14 @@ fun lerp(a: Pose, b: Pose, t: Float) = a.copy(
     lPoint = if (a.lPoint == null && b.lPoint == null) null else lerp(a.lPoint ?: a.point, b.lPoint ?: b.point, t), torsoLen = lerp(a.torsoLen, b.torsoLen, t),
 )
 
-class Limb(val root: P, val mid: P, val end: P, val reach: Float)
+/** A solved two-bone limb. [bend] is the IK side the middle joint was put on (see [limb]). */
+class Limb(val root: P, val mid: P, val end: P, val reach: Float, val bend: Int = 1) {
+    /**
+     * Unit vector across a bone toward the side the joint folds to: the biceps on the upper arm, the
+     * hamstrings on the thigh, the calf on the shin. Valid in SIDE view, where the limb bends in the picture plane.
+     */
+    fun flexor(upper: Boolean): P = (if (upper) mid - root else end - mid).norm().rot(-bend * 90f)
+}
 
 class Rig(
     val view: View,
@@ -88,27 +97,91 @@ fun limb(root: P, target: P, a: Float, b: Float, sign: Int, straight: Boolean): 
     val reach = dist / (a + b)
     if (straight) {
         val end = if (dist > a + b) root + v.norm() * (a + b) else target
-        return Limb(root, lerp(root, end, a / (a + b)), end, reach)
+        return Limb(root, lerp(root, end, a / (a + b)), end, reach, sign)
     }
     val dc = dist.coerceIn(abs(a - b) + 0.01f, a + b - 0.01f)
     val base = atan2(v.y, v.x)
     val cosA = ((a * a + dc * dc - b * b) / (2 * a * dc)).coerceIn(-1f, 1f)
     val ang = base + sign * acos(cosA)
     val mid = root + P(cos(ang), sin(ang)) * a
-    return Limb(root, mid, mid + (target - mid).norm() * b, reach)
+    return Limb(root, mid, mid + (target - mid).norm() * b, reach, sign)
+}
+
+/** Where the limbs attach for a pose: shoulders and hips. In SIDE view both sides share one point. */
+class Joints(val neck: P, val side: P, val rs: P, val ls: P, val rhip: P, val lhip: P)
+
+fun joints(pose: Pose, view: View): Joints {
+    val d = dir(pose.torso)
+    val neck = pose.pelvis + d * pose.torsoLen
+    val side = P(d.y, -d.x) // screen-right when upright
+    val front = view == View.FRONT
+    return Joints(
+        neck, side,
+        rs = if (front) neck + side * Body.SHOULDER_HALF else neck,
+        ls = if (front) neck - side * Body.SHOULDER_HALF else neck,
+        rhip = if (front) pose.pelvis + side * Body.HIP_HALF else pose.pelvis,
+        lhip = if (front) pose.pelvis - side * Body.HIP_HALF else pose.pelvis,
+    )
+}
+
+/**
+ * In-between pose for the animation. Body and joints interpolate linearly; a hand or foot that moves
+ * at a roughly constant distance from its shoulder or hip (raises, flyes, swings, kicks) travels on an
+ * arc around that joint instead of cutting the chord, so straight limbs keep their length. Presses and
+ * pulls, where that distance changes a lot, keep a straight path. Planted hands and feet stay put.
+ */
+fun blend(a: Pose, b: Pose, t: Float, view: View): Pose {
+    var base = lerp(a, b, t)
+    fun arc(ea: P, eb: P, ra: P, rb: P, rt: P, lin: P, prefer: P): P {
+        val move = (eb - ea).len
+        if (move < 1f) return lin
+        val va = ea - ra; val vb = eb - rb
+        val la = va.len; val lb = vb.len
+        if (la < 1f || lb < 1f) return lin
+        // Arc only when the limb swings about its joint: similar reach at both ends, and the joint itself
+        // moving little compared with the hand or foot (not a foot sliding along while the hips travel).
+        val w = (1f - abs(la - lb) / maxOf(la, lb) * 4f).coerceIn(0f, 1f) *
+            (1f - (rb - ra).len / move).coerceIn(0f, 1f)
+        if (w <= 0f) return lin
+        val a0 = atan2(va.y, va.x)
+        var da = atan2(vb.y, vb.x) - a0
+        while (da > PI.toFloat()) da -= (2 * PI).toFloat()
+        while (da < -PI.toFloat()) da += (2 * PI).toFloat()
+        // Near-half-turns are ambiguous: swing through the preferred side (in front, or outward).
+        if (abs(da) > Math.toRadians(150.0).toFloat()) {
+            val mid = a0 + da / 2
+            if (cos(mid) * prefer.x + sin(mid) * prefer.y < 0) da -= sign(da) * (2 * PI).toFloat()
+        }
+        val ang = a0 + da * t
+        val onArc = rt + P(cos(ang), sin(ang)) * lerp(la, lb, t)
+        return lerp(lin, onArc, w)
+    }
+    // Body pivoting over planted feet (push-ups, inchworm): the hips travel on an arc around the feet,
+    // so straight legs stay straight instead of folding halfway.
+    if (a.legs && (b.rf - a.rf).len < 6f) {
+        base = base.copy(pelvis = arc(a.pelvis, b.pelvis, a.rf, b.rf, base.rf, base.pelvis, P(0f, 1f)))
+    }
+    val ja = joints(a, view); val jb = joints(b, view); val jt = joints(base, view)
+    // SIDE: `side` is the way the figure faces. FRONT: it points out past the right shoulder.
+    val outR = jt.side
+    val outL = if (view == View.FRONT) jt.side * -1f else jt.side
+    return base.copy(
+        rh = arc(a.rh, b.rh, ja.rs, jb.rs, jt.rs, base.rh, outR),
+        lh = arc(a.lh, b.lh, ja.ls, jb.ls, jt.ls, base.lh, outL),
+        rf = arc(a.rf, b.rf, ja.rhip, jb.rhip, jt.rhip, base.rf, outR),
+        lf = arc(a.lf, b.lf, ja.lhip, jb.lhip, jt.lhip, base.lf, outL),
+    )
 }
 
 fun solve(pose: Pose, view: View): Rig {
     val d = dir(pose.torso)
-    val neck = pose.pelvis + d * pose.torsoLen
+    val j = joints(pose, view)
+    val neck = j.neck
     val neckLen = (Body.NECK + Body.HEAD_R) * if (view == View.FRONT) pose.torsoLen / Body.TORSO else 1f
     val head = neck + dir(pose.torso + pose.head) * neckLen
-    val side = P(d.y, -d.x) // screen-right when upright
+    val side = j.side
     val front = view == View.FRONT
-    val rs = if (front) neck + side * Body.SHOULDER_HALF else neck
-    val ls = if (front) neck - side * Body.SHOULDER_HALF else neck
-    val rhip = if (front) pose.pelvis + side * Body.HIP_HALF else pose.pelvis
-    val lhip = if (front) pose.pelvis - side * Body.HIP_HALF else pose.pelvis
+    val rs = j.rs; val ls = j.ls; val rhip = j.rhip; val lhip = j.lhip
     val e = pose.elbows
     val rArm = limb(rs, pose.rh, Body.UPPER_ARM, Body.FOREARM, e, pose.straightArms)
     val lArm = limb(ls, pose.lh, Body.UPPER_ARM, Body.FOREARM, if (front) -e else e, pose.straightArms)

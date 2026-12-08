@@ -2,7 +2,7 @@ package fit.wrkout.app
 
 import fit.wrkout.app.data.ExerciseDb
 import fit.wrkout.app.ui.figure.Demos
-import fit.wrkout.app.ui.figure.lerp
+import fit.wrkout.app.ui.figure.blend
 import fit.wrkout.app.ui.figure.solve
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,8 +37,8 @@ class DemoGeometryTest {
         for ((id, demo) in Demos.byId) {
             if (!demo.floor) continue
             val n = demo.frames.size
-            for (i in 0 until n) for (t in listOf(0f, 0.5f)) {
-                val r = solve(lerp(demo.frames[i], demo.frames[(i + 1) % n], t), demo.view)
+            for (i in 0 until n) for (t in listOf(0f, 0.25f, 0.5f, 0.75f)) {
+                val r = solve(blend(demo.frames[i], demo.frames[(i + 1) % n], t, demo.view), demo.view)
                 val pts = mapOf(
                     "head" to r.head.y - 10f, "rToe" to r.rToe.y, "lToe" to r.lToe.y, "rKnee" to r.rLeg.mid.y - 6f,
                     "lKnee" to r.lLeg.mid.y - 6f, "rHand" to r.rArm.end.y - 4f, "rElbow" to r.rArm.mid.y - 5f, "pelvis" to r.pelvis.y - 9f,

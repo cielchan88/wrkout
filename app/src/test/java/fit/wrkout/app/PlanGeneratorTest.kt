@@ -1,6 +1,8 @@
 package fit.wrkout.app
 
 import fit.wrkout.app.data.*
+import fit.wrkout.app.data.Muscle.*
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -79,5 +81,110 @@ class PlanGeneratorTest {
 
     @Test fun exerciseIdsAreUnique() {
         assertEquals(ExerciseDb.all.size, ExerciseDb.all.map { it.id }.toSet().size)
+    }
+
+    // ---- Custom plan: the user picks the muscles for each weekday ----
+
+    private val pushLegsPull = mapOf(
+        1 to setOf(CHEST, SHOULDERS, TRICEPS),
+        3 to setOf(QUADS, HAMSTRINGS, GLUTES, CALVES),
+        5 to setOf(BACK, BICEPS),
+    )
+
+    @Test fun customPlanTrainsTheChosenMusclesOnTheChosenDays() {
+        for (place in listOf(Place.GYM, Place.HOME)) {
+            val p = Profile(place = place, customPlan = true, customDays = pushLegsPull)
+            val plan = PlanGenerator.weeklyPlan(p)
+            assertEquals(listOf(1, 3, 5), plan.days.map { it.weekday })
+            assertEquals(listOf("Chest · Shoulders · Triceps", "Leg day", "Back · Biceps"), plan.days.map { it.workout.title })
+            assertEquals(3, p.trainingDays)
+            plan.days.forEach { d ->
+                val chosen = pushLegsPull.getValue(d.weekday)
+                assertTrue(d.workout.items.size >= 3)
+                d.workout.items.forEach {
+                    val ex = ExerciseDb.byId(it.exerciseId)!!
+                    assertTrue("${ex.name} on ${d.weekday} ($place)", ex.primary in chosen || ex.secondary.any { m -> m in chosen })
+                }
+                // Every chosen muscle gets at least one exercise of its own.
+                val primaries = d.workout.items.map { ExerciseDb.byId(it.exerciseId)!!.primary }.toSet()
+                assertTrue("${d.workout.title} ($place): $primaries", primaries.containsAll(chosen))
+            }
+        }
+    }
+
+    @Test fun everySingleMuscleDayWorksWithAnyEquipment() {
+        val kits = listOf(Place.GYM to emptySet(), Place.HOME to emptySet(), Place.HOME to setOf(Equipment.DUMBBELL))
+        for (m in Muscle.entries) for ((place, kit) in kits) for (l in Level.entries) for (g in Goal.entries) {
+            val p = Profile(g, l, place, kit, minutes = 45, customPlan = true, customDays = mapOf(2 to setOf(m)))
+            val day = PlanGenerator.weeklyPlan(p).days.single()
+            assertEquals(2, day.weekday)
+            val ids = day.workout.items.map { it.exerciseId }
+            assertTrue("$m $place $kit $l $g → ${ids.size}", ids.size >= 3)
+            assertEquals(ids.toSet().size, ids.size)
+            ids.forEach { id ->
+                val ex = ExerciseDb.byId(id)!!
+                assertTrue(p.available.containsAll(ex.equipment))
+                assertTrue(ex.difficulty <= l)
+                val onTarget = ex.primary == m || m in ex.secondary
+                val finisher = g == Goal.LOSE_WEIGHT && ex.primary == CARDIO
+                assertTrue("${ex.name} on a $m day", onTarget || finisher)
+            }
+        }
+    }
+
+    @Test fun customTitles() {
+        assertEquals("Leg day", PlanGenerator.customTitle(setOf(GLUTES, QUADS, HAMSTRINGS, ABS)))
+        assertEquals("Full body", PlanGenerator.customTitle(Muscle.entries.toSet() - CARDIO))
+        assertEquals("Back · Biceps", PlanGenerator.customTitle(setOf(BICEPS, BACK)))
+        assertEquals("Cardio", PlanGenerator.customTitle(setOf(CARDIO)))
+        assertEquals("Upper body", PlanGenerator.customTitle(PlanGenerator.UPPER_DAY + ABS))
+        PlanGenerator.presets.filter { it.second.isNotEmpty() }.forEach { (_, m) -> assertTrue(PlanGenerator.slotsFor(m).isNotEmpty()) }
+    }
+
+    @Test fun backToBackFlagsOnlyRepeatedSlowMuscles() {
+        // The user's example: chest/shoulders/triceps Monday, legs Wednesday, back/biceps Friday. No clash.
+        assertTrue(PlanGenerator.backToBack(pushLegsPull).isEmpty())
+        val clash = PlanGenerator.backToBack(mapOf(1 to setOf(CHEST, ABS), 2 to setOf(CHEST, TRICEPS, ABS), 7 to setOf(TRICEPS)))
+        assertEquals(listOf(Triple(1, 2, setOf(CHEST))), clash) // Sunday triceps → Monday chest is fine
+        // Abs and calves every day are fine.
+        assertTrue(PlanGenerator.backToBack((1..7).associateWith { setOf(ABS, CALVES) }).isEmpty())
+        // The automatic splits, turned into custom days, never train a slow muscle two days running.
+        for (d in 2..6) assertEquals("$d days", emptyList<Any>(), PlanGenerator.backToBack(PlanGenerator.autoDays(Profile(daysPerWeek = d))))
+    }
+
+    @Test fun cardioOnlyDayIsIntervals() {
+        val p = Profile(place = Place.HOME, customPlan = true, customDays = mapOf(6 to setOf(CARDIO, ABS)))
+        val w = PlanGenerator.weeklyPlan(p).days.single().workout
+        assertTrue(w.items.any { ExerciseDb.byId(it.exerciseId)!!.primary == CARDIO })
+    }
+
+    @Test fun customPlanOffOrEmptyUsesTheAutomaticSplit() {
+        val off = Profile(daysPerWeek = 4, customPlan = false, customDays = pushLegsPull)
+        assertEquals(PlanGenerator.schedule(4), PlanGenerator.weeklyPlan(off).days.map { it.weekday })
+        assertEquals(4, off.trainingDays)
+        val empty = Profile(daysPerWeek = 2, customPlan = true, customDays = mapOf(1 to emptySet()))
+        assertFalse(empty.usesCustomPlan)
+        assertEquals(PlanGenerator.schedule(2), PlanGenerator.weeklyPlan(empty).days.map { it.weekday })
+    }
+
+    @Test fun autoDaysMirrorTheAutomaticPlan() {
+        for (d in 2..6) {
+            val p = Profile(daysPerWeek = d)
+            val auto = PlanGenerator.autoDays(p)
+            assertEquals(PlanGenerator.schedule(d), auto.keys.sorted())
+            val asCustom = PlanGenerator.weeklyPlan(p.copy(customPlan = true, customDays = auto))
+            assertEquals(PlanGenerator.schedule(d), asCustom.days.map { it.weekday })
+        }
+    }
+
+    @Test fun customDaysSurviveSaving() {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val state = AppState(profile = Profile(customPlan = true, customDays = pushLegsPull))
+        val back = json.decodeFromString(AppState.serializer(), json.encodeToString(AppState.serializer(), state))
+        assertEquals(state.profile, back.profile)
+        // Files written before custom plans existed still load.
+        val old = json.decodeFromString(AppState.serializer(), """{"profile":{"goal":"BUILD_MUSCLE","daysPerWeek":4}}""")
+        assertFalse(old.profile!!.customPlan)
+        assertEquals(4, old.profile!!.trainingDays)
     }
 }

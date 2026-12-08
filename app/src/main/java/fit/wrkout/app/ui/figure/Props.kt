@@ -16,6 +16,9 @@ val LH: Pt = { it.lArm.end }
 val HANDS: Pt = { lerp(it.rArm.end, it.lArm.end, 0.5f) }
 val RF: Pt = { it.rLeg.end }
 val LF: Pt = { it.lLeg.end }
+val RK: Pt = { it.rLeg.mid }
+val LK: Pt = { it.lLeg.mid }
+val RT: Pt = { it.rToe }
 val NECK: Pt = { it.neck }
 val PELVIS: Pt = { it.pelvis }
 fun at(x: Number, y: Number): Pt { val q = p(x, y); return { q } }
@@ -30,6 +33,7 @@ private val FRAME_EDGE = Color(0xFF474D59)
 private val BAND = Color(0xFFFF8A3D)
 private val CABLE = Color(0xFFBFC5CF)
 private val PAD = Color(0xFF4A5262)
+private val TOWEL = Color(0xFFCFE3F2)
 
 class Xf(val map: (P) -> Offset, val s: Float)
 
@@ -77,8 +81,8 @@ class Handle(private val at: Pt) : Prop(true) {
     }
 }
 
-/** Cable from a pulley to a body point. */
-class Cable(private val from: Pt, private val to: Pt) : Prop(false) {
+/** Cable from a pulley to a body point; drawn behind the body unless it crosses in front of it. */
+class Cable(private val from: Pt, private val to: Pt, front: Boolean = false) : Prop(front) {
     override fun points(r: Rig) = listOf(from(r) + p(-6, -6), from(r) + p(6, 6))
     override fun draw(d: DrawScope, r: Rig, x: Xf) {
         d.drawLine(CABLE, x.map(from(r)), x.map(to(r)), 1.4f * x.s)
@@ -87,10 +91,18 @@ class Cable(private val from: Pt, private val to: Pt) : Prop(false) {
     }
 }
 
-class Band(private val from: Pt, private val to: Pt) : Prop(true) {
+class Band(private val from: Pt, private val to: Pt, front: Boolean = true) : Prop(front) {
     override fun points(r: Rig) = listOf(from(r))
     override fun draw(d: DrawScope, r: Rig, x: Xf) {
         d.drawLine(BAND, x.map(from(r)), x.map(to(r)), 2.6f * x.s, StrokeCap.Round)
+    }
+}
+
+/** A towel or strap: a thick soft line. */
+class Strap(private val from: Pt, private val to: Pt) : Prop(true) {
+    override fun points(r: Rig) = listOf(from(r), to(r))
+    override fun draw(d: DrawScope, r: Rig, x: Xf) {
+        d.drawLine(TOWEL, x.map(from(r)), x.map(to(r)), 5f * x.s, StrokeCap.Round)
     }
 }
 

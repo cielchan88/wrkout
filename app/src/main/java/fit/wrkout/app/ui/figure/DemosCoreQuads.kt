@@ -12,7 +12,7 @@ internal fun coreQuads(): Map<String, Demo> {
     val twist = Pose(
         p(0, 12), 90f, rh = p(-40, 34), lh = p(-40, 34), rf = p(16, 40), lf = p(-16, 40), torsoLen = 36f, straightLegs = true,
     )
-    val sled = listOf(Block(-30, 0, 15, 26), Pole(at(-7.7, 30.8), at(-65.2, 79), 9f), Pole(at(30, 40), at(120, 130), 4f))
+    val sled = legPressSled()
 
     return mapOf(
         // ---------- ABS ----------
@@ -70,6 +70,48 @@ internal fun coreQuads(): Map<String, Demo> {
             props = pulley(78, 200, RH) + Handle(RH),
         ),
 
+        "reverse_crunch" to Demo(
+            listOf(
+                supine(p(25, 4), feet = p(58, 48), straightArms = true),
+                supine(p(25, 4), pelvis = p(14, 18), torso = 190, feet = p(20, 62), straightArms = true),
+            ),
+        ),
+        "plank_shoulder_tap" to run {
+            val base = plank(ankle = p(-74, 15), shoulderY = 58) { s -> p(s.x + 2, 2) }
+            val tap = shoulderOf(base.pelvis, base.torso) + p(-6, -10)
+            Demo(listOf(base, base.copy(rh = tap), base, base.copy(lh = tap)), moveMs = 420, holdMs = 120, thumb = 1)
+        },
+        "toe_touch" to Demo(
+            listOf(
+                supine(p(-22, 66), feet = p(22, 94), point = 40, straightArms = true),
+                supine(p(12, 80), torso = 150, head = -15, feet = p(22, 94), point = 40, straightArms = true),
+            ),
+        ),
+        "sit_up" to run {
+            fun up(torso: Float): Pose {
+                val d = dir(torso); val front = P(d.y, -d.x)
+                return supine(p(20, 10) + d * 33f + front * 9f, torso = torso).copy(elbows = 1) // elbows up, not into the floor
+            }
+            Demo(listOf(up(180f), up(75f)))
+        },
+        "bb_rollout" to run {
+            // Hips open only to about 40° above the floor: the knee stays put while the body travels.
+            val pelvis = p(0, 8) + dir(40f) * Body.THIGH
+            Demo(
+                listOf(
+                    Pose(p(0, 50), 30f, rh = p(45, 18), rf = p(-40, 13), point = 90f, straightArms = true),
+                    Pose(pelvis, 15f, rh = p(130, 18), rf = p(-40, 13), point = 90f, straightArms = true),
+                ),
+                props = listOf(Plate(RH, 18f)), moveMs = 1100,
+            )
+        },
+        "band_crunch" to Demo(
+            listOf(
+                Pose(p(0, 48), 80f, rh = p(20, 112), rf = p(-40, 8), point = 90f),
+                Pose(p(0, 48), 20f, rh = p(60, 78), rf = p(-40, 8), head = -10f, point = 90f),
+            ),
+            props = listOf(Block(74, 0, 82, 212), Band(at(78, 200), RH)),
+        ),
         // ---------- QUADS ----------
         "bw_squat" to Demo(listOf(up, squat)),
         "lunge" to Demo(listOf(up, lungeNear, up, lungeFar)),
@@ -125,6 +167,38 @@ internal fun coreQuads(): Map<String, Demo> {
                 Pole(at(43, 52), shinPad(9f), 4f, front = true), Pad(shinPad(9f), 7f),
             ),
             thumb = 0,
+        ),
+        "sumo_squat" to Demo(
+            listOf(
+                Pose(p(0, 87), 90f, rh = p(5, 116), lh = p(-5, 116), rf = p(35, 7), lf = p(-35, 7), elbows = 1),
+                Pose(p(0, 55), 90f, rh = p(5, 84), lh = p(-5, 84), rf = p(35, 7), lf = p(-35, 7), elbows = 1),
+            ),
+            View.FRONT,
+        ),
+        "side_lunge" to run {
+            val top = Pose(p(0, 91), 90f, rh = p(5, 120), lh = p(-5, 120), rf = p(10, 7), lf = p(-10, 7), elbows = 1)
+            val low = Pose(p(32, 55), 90f, rh = p(37, 84), lh = p(27, 84), rf = p(75, 7), lf = p(-45, 7), elbows = 1)
+            Demo(listOf(top, low, top, low.mirror()), View.FRONT)
+        },
+        "kb_goblet_squat" to Demo(
+            listOf(stand(hands = p(18, 125)), Pose(p(-30, 50), 65f, rh = p(8, 82), rf = p(0, 7))), props = listOf(Kettlebell(RH)),
+        ),
+        "step_up" to Demo(
+            listOf(
+                Pose(p(5, 88), 90f, rh = p(8, 82), rf = p(35, 52), lf = p(0, 7)),
+                Pose(p(35, 136), 90f, rh = p(38, 130), rf = p(35, 52), lf = p(28, 62)),
+            ),
+            props = listOf(Block(15, 0, 72, 45)),
+        ),
+        "hack_squat" to Demo(
+            listOf(
+                Pose(p(5, 96), 100f, rh = p(2.3, 137.2), rf = p(32, 17)),
+                Pose(p(-28, 60), 105f, rh = p(-34.9, 100.3), rf = p(32, 17)),
+            ),
+            props = listOf(
+                Block(8, 0, 62, 10), Pole(at(-78, 4), at(14, 104), 6f),
+                Pole(PELVIS.off(-10, 2), NECK.off(-10, -2), 9f), Pad(NECK.off(2, 6), 6f),
+            ),
         ),
     )
 }

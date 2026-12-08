@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import fit.wrkout.app.data.*
 import fit.wrkout.app.ui.BigButton
 import fit.wrkout.app.ui.ChoiceCard
+import fit.wrkout.app.ui.Panel
 import fit.wrkout.app.ui.ProgressBar
 import fit.wrkout.app.ui.theme.Brand
 import fit.wrkout.app.ui.theme.TextDim
@@ -83,24 +84,40 @@ fun OnboardingScreen(initial: Profile?, onDone: (Profile) -> Unit, onCancel: (()
                 }
                 Step.SCHEDULE -> {
                     Header("Your weekly schedule", "Pick a schedule you can keep up. Consistency beats intensity.")
-                    Text("Workouts per week: ${p.daysPerWeek}", style = MaterialTheme.typography.titleMedium)
-                    Slider(
-                        value = p.daysPerWeek.toFloat(), onValueChange = { p = p.copy(daysPerWeek = it.toInt()) },
-                        valueRange = 2f..6f, steps = 3,
-                        // Quiet tick marks: Material's default paints the unselected ones in the brand colour.
-                        colors = SliderDefaults.colors(
-                            activeTickColor = Color.Black.copy(alpha = 0.35f), inactiveTickColor = TextDim.copy(alpha = 0.6f),
-                        ),
-                    )
-                    Text(
-                        when (p.daysPerWeek) {
-                            2, 3 -> "Full-body sessions"
-                            4 -> "Upper / lower split"
-                            5 -> "Push / pull / legs + upper / lower"
-                            else -> "Push / pull / legs, twice a week"
-                        },
-                        color = TextDim, style = MaterialTheme.typography.bodySmall,
-                    )
+                    if (p.usesCustomPlan) {
+                        // The days slider only drives the automatic split; say so instead of showing a control that does nothing.
+                        Panel {
+                            Text("You're on a custom weekly plan", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(6.dp))
+                            p.customDays.filterValues { it.isNotEmpty() }.toSortedMap().forEach { (d, m) ->
+                                Text("${dayName(d)} · ${PlanGenerator.customTitle(m)}", color = TextDim, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text("Change days and muscles from Plan → Customize days.", color = TextDim, style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { p = p.copy(customPlan = false) }, contentPadding = PaddingValues(0.dp)) {
+                                Text("Switch to the automatic plan")
+                            }
+                        }
+                    } else {
+                        Text("Workouts per week: ${p.daysPerWeek}", style = MaterialTheme.typography.titleMedium)
+                        Slider(
+                            value = p.daysPerWeek.toFloat(), onValueChange = { p = p.copy(daysPerWeek = it.toInt()) },
+                            valueRange = 2f..6f, steps = 3,
+                            // Quiet tick marks: Material's default paints the unselected ones in the brand colour.
+                            colors = SliderDefaults.colors(
+                                activeTickColor = Color.Black.copy(alpha = 0.35f), inactiveTickColor = TextDim.copy(alpha = 0.6f),
+                            ),
+                        )
+                        Text(
+                            when (p.daysPerWeek) {
+                                2, 3 -> "Full-body sessions"
+                                4 -> "Upper / lower split"
+                                5 -> "Push / pull / legs + upper / lower"
+                                else -> "Push / pull / legs, twice a week"
+                            },
+                            color = TextDim, style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     Spacer(Modifier.height(28.dp))
                     Text("Minutes per session", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))

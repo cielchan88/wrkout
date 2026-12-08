@@ -37,6 +37,25 @@ internal fun shouldersArms(): Map<String, Demo> {
             listOf(stand(hands = p(55, 148)), stand(hands = p(-2, 170))), props = pulley(135, 158, RH) + Handle(RH),
         ),
 
+        "arm_circles" to run {
+            val frames = listOf(90f, 0f, -90f, 180f).map { a -> stand(hands = p(0, 141) + dir(a) * 57f).copy(straightArms = true) }
+            Demo(frames, moveMs = 260, holdMs = 0, ease = false, thumb = 1)
+        },
+        "prone_y_raise" to Demo(
+            listOf(
+                Pose(p(0, 9), 0f, rh = p(104, 12), rf = p(-85, 9), point = 90f, straightArms = true),
+                Pose(p(0, 9), 6f, rh = p(102, 34), rf = p(-85, 9), point = 90f, head = 4f, straightArms = true),
+            ),
+        ),
+        "band_lateral_raise" to Demo(
+            listOf(front(p(22, 84)), front(p(73, 138))), View.FRONT, props = listOf(Band(at(10, 4), RH), Band(at(-10, 4), LH)),
+        ),
+        "arnold_press" to Demo(listOf(stand(hands = p(14, 150)), stand(hands = p(3, 198))), props = listOf(Dumbbell(RH))),
+        "kb_press" to Demo(press, props = listOf(Kettlebell(RH))),
+        "cable_lateral_raise" to Demo(
+            listOf(front(p(22, 84)), front(p(73, 138)).copy(lh = p(-22, 84))), View.FRONT,
+            props = listOf(Block(-52, 0, -44, 40), Cable(at(-48, 14), RH, front = true), Handle(RH)),
+        ),
         // ---------- BICEPS ----------
         "db_curl" to Demo(curl, props = listOf(Dumbbell(RH))),
         "hammer_curl" to Demo(curl, props = listOf(Dumbbell(RH))),
@@ -48,6 +67,20 @@ internal fun shouldersArms(): Map<String, Demo> {
         "bb_curl" to Demo(curl, props = listOf(Plate(RH, 15f))),
         "cable_curl" to Demo(curl, props = pulley(45, 12, RH) + Handle(RH)),
 
+        "doorway_curl" to Demo(
+            listOf(doorLean(133.86, p(52, 150)), doorLean(141.26, p(52, 150))), props = listOf(Block(56, 0, 64, 215)),
+        ),
+        "towel_curl" to Demo(listOf(stand(hands = p(30, 112))), props = listOf(Strap(at(14, 3), RH))),
+        "incline_db_curl" to Demo(
+            listOf(Pose(p(0, 52), 130f, rh = p(-29, 33.3), rf = p(55, 7)), Pose(p(0, 52), 130f, rh = p(-20, 88), rf = p(55, 7))),
+            props = inclineBench() + Dumbbell(RH),
+        ),
+        "kb_curl" to Demo(curl, props = listOf(Kettlebell(RH))),
+        "zottman_curl" to Demo(curl, props = listOf(Dumbbell(RH)), moveMs = 1100),
+        "machine_preacher_curl" to Demo(
+            listOf(Pose(p(0, 52), 90f, rh = p(46.5, 66.5), rf = p(42, 7)), Pose(p(0, 52), 90f, rh = p(30.8, 109.7), rf = p(42, 7))),
+            props = seat + Pole(at(2, 92), at(30, 64), 9f) + Handle(RH),
+        ),
         // ---------- TRICEPS ----------
         "chair_dip" to Demo(
             listOf(Pose(p(2, 54), 90f, rh = p(-10, 47), rf = p(70, 10)), Pose(p(4, 28), 92f, rh = p(-10, 47), rf = p(70, 10))),
@@ -66,5 +99,27 @@ internal fun shouldersArms(): Map<String, Demo> {
         "skull_crusher" to Demo(lying, props = bench(-62, 48) + Dumbbell(RH)),
         "cable_pushdown" to Demo(pushdown, props = pulley(42, 215, RH) + Handle(RH)),
         "close_grip_bench" to Demo(benchPress, props = bench(-62, 48) + Plate(RH)),
+        "bw_triceps_ext" to run {
+            fun lean(shoulderY: Number): Pose {
+                val (pelvis, ang) = line(p(-60, 8), LEG, shoulderY)
+                return Pose(pelvis, ang, rh = p(75, 80), rf = p(-60, 8), point = -35f)
+            }
+            Demo(listOf(lean(112), lean(92)), props = listOf(Block(72, 0, 130, 80)), thumb = 1)
+        },
+        "band_overhead_ext" to Demo(
+            listOf(stand(hands = p(0, 198)), stand(hands = p(-22, 158))), props = listOf(Band(at(-10, 4), RH)),
+        ),
+        "cable_overhead_ext" to Demo(
+            listOf(
+                Pose(p(0, 86), 65f, rh = p(11.4, 134.7), rf = p(28, 7), lf = p(-30, 7)),
+                Pose(p(0, 86), 65f, rh = p(40.6, 184.9), rf = p(28, 7), lf = p(-30, 7)),
+            ),
+            props = pulley(-85, 120, RH) + Handle(RH),
+        ),
+        "machine_dip" to Demo(
+            listOf(Pose(p(0, 52), 90f, rh = p(6, 88), rf = p(42, 7)), Pose(p(0, 52), 90f, rh = p(8, 50), rf = p(42, 7))),
+            props = seat + Block(-25, 50, -14, 130) + Handle(RH),
+        ),
+        "kb_overhead_ext" to Demo(listOf(stand(hands = p(0, 198)), stand(hands = p(-22, 158))), props = listOf(Kettlebell(RH))),
     )
 }

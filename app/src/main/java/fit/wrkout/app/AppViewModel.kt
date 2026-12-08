@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import fit.wrkout.app.data.AppState
+import fit.wrkout.app.data.Muscle
 import fit.wrkout.app.data.Profile
 import fit.wrkout.app.data.Repository
 import fit.wrkout.app.data.WorkoutLog
@@ -21,6 +22,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun regeneratePlan() = repo.update { s ->
         s.copy(profile = s.profile?.let { it.copy(planSeed = it.planSeed + 1) })
     }
+
+    /** Switch to the user's own week: [days] maps weekday (1 = Mon) to the muscles trained that day. */
+    fun saveCustomPlan(days: Map<Int, Set<Muscle>>) = repo.update { s ->
+        s.copy(profile = s.profile?.copy(customPlan = true, customDays = days.filterValues { it.isNotEmpty() }))
+    }
+
+    /** Back to the generated split. The custom days are kept, so switching back restores them. */
+    fun useAutoPlan() = repo.update { s -> s.copy(profile = s.profile?.copy(customPlan = false)) }
 
     fun saveLog(log: WorkoutLog) = repo.update { s ->
         val day = log.key.removePrefix("ch:").toIntOrNull()

@@ -39,10 +39,21 @@ fun SettingsScreen(state: AppState, vm: AppViewModel, nav: NavHostController) {
                 Row2("Level", p.level.label)
                 Row2("Training at", p.place.label)
                 if (p.place == Place.HOME) Row2("Equipment", if (p.equipment.isEmpty()) "Bodyweight only" else p.equipment.joinToString { it.label })
-                Row2("Schedule", "${p.daysPerWeek}× per week · ${p.minutes} min")
+                Row2(
+                    "Schedule",
+                    if (p.usesCustomPlan) {
+                        "Custom: " + p.customDays.filterValues { it.isNotEmpty() }.keys.sorted().joinToString { dayName(it) } + " · ${p.minutes} min"
+                    } else "${p.daysPerWeek}× per week · ${p.minutes} min",
+                )
             }
             Spacer(Modifier.height(12.dp))
             BigButton("Edit preferences", icon = Icons.Filled.Tune) { nav.navigate("edit-profile") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { nav.navigate("custom-plan") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Icon(Icons.Filled.EditCalendar, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (p.usesCustomPlan) "Edit my training days" else "Choose my own training days")
+            }
 
             SectionTitle("Data")
             Text("All data stays on this device. There is no account and nothing is uploaded.", color = TextDim)
